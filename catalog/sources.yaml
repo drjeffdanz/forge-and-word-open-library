@@ -464,3 +464,19 @@ sources:
       quoting with credit is fine. "unfoldingWord" is a trademark: credit it, but do not use the name or
       logo to brand Forge and Word products.
 
+
+  - id: doab-christianity
+    name: Open-access scholarly books on Christianity and the Bible (CC BY, CC BY-SA or CC0), from the publishers' own sites, found through the Directory of Open Access Books
+    upstream: https://directory.doabooks.org/oai/request
+    license: CC BY 4.0, CC BY-SA 4.0, CC0 or Public Domain Mark (per book, as listed in DOAB)
+    evidence: https://www.doabooks.org/en/doab/purpose-of-doab and each book's licenseCondition in the DOAB OAI-PMH record (saved beside the book in SOURCE.json)
+    tier: open
+    method: fetch
+    attribution: Credit the author(s), title, publisher and license given in each book's SOURCE.json; BY-SA books must stay BY-SA
+    notes: >-
+      Recent university-press and academic books. A book is kept only if every license DOAB lists for it is
+      CC BY, CC BY-SA, CC0 or the Public Domain Mark (no NC, no ND), it is classed as Christianity or the Bible
+      (Thema QRM, QRVC, QRVG; BIC HRC, HRCG, HRCM; or LCC BR-BX), and a link on the publisher's own site
+      serves the full text as a PDF or EPUB (checked by the file's first bytes). The OAPEN Library blocks
+      automated downloads, so its copies are not used (Jefe's choice, 2026-12-12), and JSTOR's terms rule out
+      bulk downloading. Only a few dozen books qualify; most open theology books are NC or ND.
