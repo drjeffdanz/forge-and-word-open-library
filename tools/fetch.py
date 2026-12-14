@@ -969,17 +969,35 @@ DOAB_DELAY = 3  # seconds between publisher downloads
 
 
 def doab_records():
-    url = f"{DOAB_OAI}?verb=ListRecords&metadataPrefix=oai_dc"
-    pages = 0
-    while url:
-        x = http_get(url, delay=0.5).decode("utf-8", "replace")
+    """Every record in DOAB's OAI-PMH feed.
+
+    DOAB's server sometimes reports a much smaller completeListSize and then leaves the resumption
+    token off a page part-way through (run 49347222424 stopped after about 32,000 of 131,000 records).
+    Its tokens are just "oai_dc////<offset>", so the feed is walked by offset instead, and it ends only
+    when pages past the end come back empty.
+    """
+    offset, pages, empty = 0, 0, 0
+    while empty < 3:
+        url = (f"{DOAB_OAI}?verb=ListRecords&metadataPrefix=oai_dc" if offset == 0 else
+               f"{DOAB_OAI}?verb=ListRecords&resumptionToken={urllib.parse.quote(f'oai_dc////{offset}')}")
+        try:
+            x = http_get(url, delay=0.5).decode("utf-8", "replace")
+        except Exception as e:  # noqa: BLE001
+            print(f"  DOAB feed offset {offset} failed: {e}", file=sys.stderr)
+            x = ""
+        recs = x.split("<record>")[1:]
+        if not recs:  # past the end ("noRecordsMatch"), or a passing error: try the same offset again
+            empty += 1
+            if empty < 3:
+                time.sleep(10)
+            continue
+        empty = 0
         pages += 1
         if pages % 200 == 0:
-            print(f"  DOAB feed page {pages}")
-        for rec in x.split("<record>")[1:]:
-            yield rec
-        t = re.search(r"<resumptionToken[^>]*>([^<]+)</resumptionToken>", x)
-        url = f"{DOAB_OAI}?verb=ListRecords&resumptionToken={urllib.parse.quote(t.group(1))}" if t else None
+            print(f"  DOAB feed page {pages} (offset {offset})")
+        yield from recs
+        offset += 100
+    print(f"  DOAB feed read: {pages} pages, up to offset {offset}")
 
 
 def doab_candidate(rec):
