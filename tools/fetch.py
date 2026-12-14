@@ -949,6 +949,120 @@ def fetch_unfoldingword(src, out, limit):
     m.save()
 
 
+# ---------------------------------------------------------------- open-access theology books (DOAB, publisher-hosted)
+
+# Recent scholarly books on Christianity and the Bible that their publishers release under CC BY,
+# CC BY-SA or CC0, found through the Directory of Open Access Books (DOAB). DOAB's OAI-PMH feed lists
+# each book's license and links. A book is kept only when:
+#   * every license it lists is CC BY, CC BY-SA, CC0 or the Public Domain Mark (no NC, no ND), and
+#   * it is classed as Christianity or the Bible (Thema QRM / QRVC / QRVG, BIC HRC / HRCG / HRCM, or
+#     Library of Congress BR-BX), and
+#   * one of its links on the publisher's own site serves the full text as a PDF or EPUB.
+# The OAPEN Library (library.oapen.org) blocks automated downloads, so its copies are not used
+# (Jefe's choice, 2026-12-12), and JSTOR's terms rule out bulk downloading, so JSTOR is skipped too.
+DOAB_OAI = "https://directory.doabooks.org/oai/request"
+DOAB_OPEN = re.compile(r"creativecommons\.org/(licen[cs]es/(by|by-sa)/\d\.\d|publicdomain/(zero/1\.0|mark/1\.0))", re.I)
+DOAB_SUBJECT = re.compile(
+    r"QRM Christianity|::QRVC |::QRVG |HRC Christianity|::HRCG |::HRCM |^B[RSTVX]\d", re.I)
+DOAB_SKIP_HOSTS = re.compile(r"(^|\.)(oapen\.org|doabooks\.org|jstor\.org)$", re.I)
+DOAB_DELAY = 3  # seconds between publisher downloads
+
+
+def doab_records():
+    url = f"{DOAB_OAI}?verb=ListRecords&metadataPrefix=oai_dc"
+    pages = 0
+    while url:
+        x = http_get(url, delay=0.5).decode("utf-8", "replace")
+        pages += 1
+        if pages % 200 == 0:
+            print(f"  DOAB feed page {pages}")
+        for rec in x.split("<record>")[1:]:
+            yield rec
+        t = re.search(r"<resumptionToken[^>]*>([^<]+)</resumptionToken>", x)
+        url = f"{DOAB_OAI}?verb=ListRecords&resumptionToken={urllib.parse.quote(t.group(1))}" if t else None
+
+
+def doab_candidate(rec):
+    """(handle, title, licenses, subjects, links) for an open-licensed Christianity book, else None."""
+    from html import unescape
+    subjects = [unescape(s) for s in re.findall(r"<dc:subject>([^<]+)", rec)]
+    if not any(DOAB_SUBJECT.search(s) for s in subjects):
+        return None
+    handle = (re.search(r"directory\.doabooks\.org/handle/([\d.]+/\d+)", rec) or [None, None])[1]
+    if not handle:
+        return None
+    title = unescape((re.search(r"<dc:title>([^<]+)", rec) or [None, ""])[1]).strip()
+    lic = sorted({u.strip().rstrip("/").replace("http://", "https://").removesuffix("/legalcode")
+                  for u in re.findall(r'licenseCondition uri="([^"]+)"', rec)})
+    links = []
+    for u in re.findall(r"<dc:identifier[^>]*>(https?://[^<]+)</dc:identifier>", rec):
+        u = unescape(u).strip()
+        host = urllib.parse.urlparse(u).hostname or ""
+        if not DOAB_SKIP_HOSTS.search(host) and u not in links:
+            links.append(u)
+    # Direct file links first; landing pages are tried only to see whether they serve the file itself.
+    links.sort(key=lambda u: 0 if re.search(r"\.(pdf|epub)(\?|$)|pdfview|/download", u, re.I) else 1)
+    return handle, title, lic, subjects, links
+
+
+def fetch_doab(src, out, limit):
+    from html import unescape
+    m = Manifest(out / src["id"], src["id"], "CC BY / CC BY-SA / CC0 (DOAB licenseCondition, checked per book)")
+    kept = 0
+    seen = set()  # the feed lists some books more than once
+    for rec in doab_records():
+        c = doab_candidate(rec)
+        if not c or c[0] in seen:
+            continue
+        handle, title, lic, subjects, links = c
+        seen.add(handle)
+        if not in_shard(int(handle.rsplit("/", 1)[1])):
+            continue
+        if not lic:
+            m.skip(handle, f"no license listed: {title[:80]}")
+            continue
+        if not all(DOAB_OPEN.search(u) and not re.search(r"-nc|-nd", u, re.I) for u in lic):
+            m.skip(handle, f"license {', '.join(lic)} is not CC BY / BY-SA / CC0: {title[:80]}")
+            continue
+        if out_of_time():
+            m.skip(handle, "time budget reached; not fetched in this run")
+            continue
+        got = None
+        for u in links[:4]:
+            try:
+                data = http_get(u, retries=2, delay=DOAB_DELAY)
+            except Exception as ex:  # noqa: BLE001
+                print(f"  {handle}: {u} failed: {ex}", file=sys.stderr)
+                continue
+            if data[:5] == b"%PDF-":
+                got = (u, data, ".pdf")
+            elif data[:2] == b"PK" and b"application/epub+zip" in data[:200]:
+                got = (u, data, ".epub")
+            if got:
+                break
+        if not got:
+            m.skip(handle, f"no publisher-hosted PDF or EPUB found (OAPEN and JSTOR copies are not used): {title[:80]}")
+            continue
+        u, data, ext = got
+        dest = out / src["id"] / handle.replace("/", "_")
+        dest.mkdir(parents=True, exist_ok=True)
+        p = dest / f"book{ext}"
+        p.write_bytes(data)
+        m.add(p, u, lic[0])
+        authors = [unescape(a) for a in re.findall(r"<dc:creator>([^<]+)", rec)]
+        year = (re.search(r'<dc:date type="Issued">([^<]+)', rec) or [None, ""])[1]
+        publisher = unescape((re.search(r"<dc:publisher>([^<]+)", rec) or [None, ""])[1])
+        (dest / "SOURCE.json").write_text(json.dumps({
+            "title": title, "authors": authors, "publisher": publisher, "year": year,
+            "license": lic, "file_url": u, "doab": f"https://directory.doabooks.org/handle/{handle}",
+            "subjects": subjects}, indent=2, ensure_ascii=False), encoding="utf-8")
+        m.add(dest / "SOURCE.json", f"https://directory.doabooks.org/handle/{handle}", lic[0])
+        kept += 1
+        if limit and kept >= limit:
+            break
+    m.save()
+
+
 # ---------------------------------------------------------------- Standard Ebooks
 
 # Standard Ebooks dedicates its own work to the public domain (CC0) and releases only texts it
@@ -1250,6 +1364,8 @@ def main():
         fetch_tcp_phase2(src, out, a.limit)
     elif src["id"] == "unfoldingword-en":
         fetch_unfoldingword(src, out, a.limit)
+    elif src["id"] == "doab-christianity":
+        fetch_doab(src, out, a.limit)
     elif src["id"] == "standard-ebooks-religion":
         fetch_standard_ebooks(src, out, a.limit)
     elif src["id"] == "wikisource-christian":
