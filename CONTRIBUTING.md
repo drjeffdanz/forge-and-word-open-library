@@ -13,6 +13,7 @@ Thank you for helping build the library. The one rule that matters most: **if yo
 4. Decide where it lives:
    - **vendored** into `library/<group>/<name>/` only if it is tier `open`, mostly text, and each file is under 50 MB.
    - **mirror** (large GitHub repos) or **fetch** (other hosts) otherwise; add a handler in `tools/fetch.py` if needed and a line to `.github/workflows/build-archive.yml`.
+   If it is a source of books, add its id and how its text was made (`ocr`, `proofread`, `hand-keyed` or `publisher`) to `BOOK_SOURCES` in `tools/normalize.py`, and a reader for its files in `load_book`, so its books get the clean format and quality score.
 5. Run `python tools/validate.py --write-notice` and then `python tools/validate.py`.
 6. Open a pull request with one source per PR.
 

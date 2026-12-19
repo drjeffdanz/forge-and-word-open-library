@@ -7,6 +7,12 @@ name: Build archive
 # Run it from the Actions tab, or let it run on the 1st of each month (skipped if that month's
 # release was already built early).
 # To redo one source after a failure, run it with "only" set to that source id.
+#
+# After fetching, the "clean" jobs turn every book (Gutenberg, Internet Archive, Library of Congress,
+# TCP, Wikisource, Standard Ebooks, DOAB) into one consistent Markdown format with a text-quality
+# score and "ready for reading / narration" flags (tools/normalize.py), and upload them as
+# clean-<source>-shardXofN.tar.gz.part* plus one clean-catalog.jsonl.gz and clean-summary.md for the
+# release. To clean a release that is already built without fetching again, run with step "clean only".
 
 on:
   workflow_dispatch:
@@ -19,6 +25,11 @@ on:
         description: "Release tag to upload to (e.g. archive-2026-11). Leave empty for archive-YYYY-MM of the day the run starts."
         required: false
         default: ""
+      step:
+        description: "What to run"
+        type: choice
+        options: ["fetch and clean", "clean only"]
+        default: "fetch and clean"
   schedule:
     - cron: "17 6 1 * *"
 
@@ -55,7 +66,7 @@ jobs:
 
   fetch:
     needs: tag
-    if: needs.tag.outputs.skip != 'true'
+    if: needs.tag.outputs.skip != 'true' && github.event.inputs.step != 'clean only'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -331,3 +342,113 @@ jobs:
           notes="Public-domain and openly licensed material. Follow each dataset's attribution terms (see MANIFEST*.json and SOURCE.json in each archive). CC BY-ND translations must stay unmodified."
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "$tag" --notes "$notes" || true
           gh release upload "$tag" pkg/* --clobber
+
+  # Lists the book assets in the release (after the fetch jobs, or straight away for "clean only"),
+  # one clean job per fetched asset. Runs even if some fetch jobs failed, so the rest still get cleaned.
+  plan-clean:
+    needs: [tag, fetch]
+    if: always() && needs.tag.result == 'success' && needs.tag.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+      count: ${{ steps.p.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.tag.outputs.tag }}
+          ONLY: ${{ github.event.inputs.only }}
+        run: |
+          books=$(python3 tools/normalize.py --list-sources)
+          : > names
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id 2>/dev/null) || id=""
+          for page in $(seq 1 20); do
+            [ -z "$id" ] && break
+            got=$(gh api "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100&page=$page" --jq '.[].name')
+            [ -z "$got" ] && break
+            echo "$got" >> names
+          done
+          python3 - "$books" "$ONLY" <<'PY' >> "$GITHUB_OUTPUT"
+          import json, re, sys
+          books, only = sys.argv[1].split(), sys.argv[2]
+          jobs = []
+          for name in sorted({re.sub(r"\.tar\.gz\.part\d+$", "", n) for n in open("names").read().split() if ".tar.gz.part" in n}):
+              m = re.fullmatch(r"(.+)-shard(\d+)of(\d+)", name)
+              if m and m.group(1) in books and (not only or only == m.group(1)):
+                  jobs.append({"name": name, "source": m.group(1), "suffix": f"-shard{m.group(2)}of{m.group(3)}"})
+          print("matrix=" + json.dumps({"include": jobs}))
+          print(f"count={len(jobs)}")
+          PY
+          cat "$GITHUB_OUTPUT"
+
+  clean:
+    needs: [tag, plan-clean]
+    if: always() && needs.plan-clean.result == 'success' && needs.plan-clean.outputs.count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.plan-clean.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml==6.0.2
+      - name: Install pdftotext
+        if: matrix.source == 'doab-christianity'
+        run: sudo apt-get update -q && sudo apt-get install -y -q poppler-utils
+      - name: Download the fetched books
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist parts
+          gh release download "${{ needs.tag.outputs.tag }}" -R "$GITHUB_REPOSITORY" -p "${{ matrix.name }}.tar.gz.part*" -D parts
+          # The TCP XML is not needed here (the .txt next to it has the same text), so it is left out.
+          cat parts/* | tar -xz -C dist --wildcards --exclude='*.xml'
+          rm -rf parts
+      - name: Clean and score
+        run: python -u tools/normalize.py --in dist --out clean --source "${{ matrix.source }}" --suffix="${{ matrix.suffix }}"
+      - name: Pack and upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p pkg catalog
+          cp clean/${{ matrix.source }}/CATALOG*.jsonl catalog/
+          tar -czf - clean | split -b 1900m -d -a 2 - "pkg/clean-${{ matrix.name }}.tar.gz.part"
+          ls -la pkg
+          gh release upload "${{ needs.tag.outputs.tag }}" pkg/* --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalog-${{ matrix.name }}
+          path: catalog/
+          retention-days: 7
+
+  # One catalog and summary for the whole release. Books cleaned by an earlier run (for example
+  # before a one-source rebuild) are kept from the release's previous clean-catalog.jsonl.gz.
+  clean-catalog:
+    needs: [tag, clean]
+    if: always() && needs.clean.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml==6.0.2
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: catalog-*
+          path: catalogs
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ needs.tag.outputs.tag }}"
+          mkdir -p prev out
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" -p clean-catalog.jsonl.gz -D prev 2>/dev/null || true
+          python tools/normalize.py --merge-catalogs $(ls prev/*.gz 2>/dev/null) catalogs/*.jsonl --out out/clean-catalog.jsonl.gz
+          cat out/clean-summary.md >> "$GITHUB_STEP_SUMMARY"
+          gh release upload "$tag" out/clean-catalog.jsonl.gz out/clean-summary.md --clobber

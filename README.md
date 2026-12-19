@@ -52,7 +52,22 @@ python tools/fetch.py list                     # what can be fetched
 python tools/fetch.py ebible-open --out dist   # one source
 ```
 
-The **Build archive** workflow does this for every source on the 1st of each month, or on demand from the Actions tab. A full run has 207 jobs and takes a day or more, mostly the Internet Archive downloads. To add one source to an existing release, run it with `only` set to the source id and `tag` set to that release (for example `archive-2026-11`).
+The **Build archive** workflow does this for every source on the 1st of each month, or on demand from the Actions tab. A full run has 216 fetch jobs and takes a day or more, mostly the Internet Archive downloads. To add one source to an existing release, run it with `only` set to the source id and `tag` set to that release (for example `archive-2026-11`).
+
+## Clean text, quality scores and readiness
+
+The books come in several formats: hand-keyed TEI transcriptions (TCP), proofread plain text (Project Gutenberg, Wikisource), EPUB (Standard Ebooks), publisher PDFs (DOAB) and machine-read OCR text from old scans (Internet Archive, Library of Congress). After fetching, the Build archive workflow runs `tools/normalize.py` on every book and publishes the result next to the raw files:
+
+- `clean-<source>-shardXofN.tar.gz.part*`: one Markdown file per book under `clean/<source>/`, with YAML front matter (title, author, date, language, source link, license, how the text was made, word count, quality score) and the text in one consistent shape: one paragraph per block, headings marked with `#`, hymn and verse lines kept, long s (ſ) written as s, words split across line ends rejoined, OCR page numbers, running heads and repeated pages removed, and the two safest kinds of OCR misreading fixed in English books (a long s read as f, as in "fuch" for "such", and common slips such as "tbe" and "aud"). Spelling is otherwise left as printed.
+- `clean-catalog.jsonl.gz`: the same metadata for every book in one file, one line per book, for search, the AI library guide and picking texts.
+- `clean-summary.md`: how many books from each source are in each grade, and how many are ready.
+
+Each book gets a **quality score** from 0 to 100, measured from its text, not its source: the share of words found in an English word list (the main sign of OCR errors), the share of tokens that look like real words, stray OCR symbols, how much ordinary running prose there is, and, for TCP texts, passages the transcribers marked illegible. Grades: excellent 90+, good 75+, fair 55+, poor below 55. Then:
+
+- **`ready_for_reading`**: good or excellent, and at least 200 words.
+- **`ready_for_narration`**: ready for reading, score 90+, English, modern spelling (TCP texts in early modern spelling such as "vnto" and "haue" are held back until they are modernised), no illegible passages, at least 500 words.
+
+Anything that kept a book back is listed in its `held_back` field. To clean a release that is already built, run Build archive with `step` set to `clean only` (and `only` set to one source id if you want just that source). To check one file: `python tools/normalize.py --file book.txt --source archive-org-pd`.
 
 ## License rules
 
