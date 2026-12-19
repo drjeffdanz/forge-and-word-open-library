@@ -381,15 +381,26 @@ def fetch_gutenberg(src, out, limit):
 
 # ---------------------------------------------------------------- Internet Archive
 
+# US copyright on works published before 1978 lasts 95 years and ends on 31 December, so on 1 January
+# each year another publication year becomes public domain: works published up to 1930 in 2026, up to
+# 1931 from 1 January 2027, and so on. Computed from today's date (UTC) so each monthly build moves on.
+LAST_PD_YEAR = time.gmtime().tm_year - 96
+FIRST_PROTECTED_YEAR = LAST_PD_YEAR + 1
+
+
+def _years_regex(first, last):
+    """Alternation that matches any of the four-digit years first..last (inclusive)."""
+    return "|".join(str(y) for y in range(first, last + 1))
+
+
 ARCHIVE_QUERY = (
-    'mediatype:texts AND possible-copyright-status:NOT_IN_COPYRIGHT AND year:[1450 TO 1930] '
+    f'mediatype:texts AND possible-copyright-status:NOT_IN_COPYRIGHT AND year:[1450 TO {LAST_PD_YEAR}] '
     'AND subject:(bible OR commentaries OR theology OR sermons OR "church history" '
     'OR "fathers of the church" OR creeds OR "greek language, biblical" OR "hebrew language" '
     'OR concordances OR "christian literature" OR patristic) '
     'AND NOT collection:(inlibrary OR printdisabled OR lendinglibrary) AND NOT sponsor:(Google)'
 )
 RESTRICTIVE = re.compile(r"all rights reserved|non-?commercial|by-nc|permission|restricted", re.I)
-LAST_PD_YEAR = 1930  # US: works published before 1931 are public domain as of 2026
 
 
 def archive_ids(query=ARCHIVE_QUERY):
@@ -413,7 +424,7 @@ def archive_check(md):
         return f"copyright status {md.get('possible-copyright-status')!r}"
     year = re.match(r"\d{4}", str(md.get("year") or md.get("date") or ""))
     if not year or int(year.group()) > LAST_PD_YEAR:
-        return f"publication year {md.get('year') or md.get('date')!r} not before 1931"
+        return f"publication year {md.get('year') or md.get('date')!r} not before {FIRST_PROTECTED_YEAR}"
     if "google" in str(md.get("sponsor", "")).lower():
         return "Google-digitized (carries usage restrictions)"
     if str(md.get("access-restricted-item", "")).lower() == "true":
@@ -424,13 +435,13 @@ def archive_check(md):
     return None
 
 
-# Wider Internet Archive set: every pre-1931 text tagged bible, theology, sermons, christianity or
+# Wider Internet Archive set: every public-domain-year (see LAST_PD_YEAR) text tagged bible, theology, sermons, christianity or
 # church history, including items that lack the "NOT_IN_COPYRIGHT" flag (mostly Internet Archive's
 # own scans of donated library books and of 19th- and early 20th-century religious periodicals).
 # Anything already in archive-org-pd is left out. Because the flag is missing, these items get
 # stricter checks (archive_check_extended) and their OCR text is read for modern copyright notices.
 ARCHIVE_EXT_QUERY = (
-    'mediatype:texts AND year:[1450 TO 1930] '
+    f'mediatype:texts AND year:[1450 TO {LAST_PD_YEAR}] '
     'AND subject:(bible OR theology OR sermons OR christianity OR "church history") '
     'AND NOT collection:(inlibrary OR printdisabled OR lendinglibrary) AND NOT sponsor:(Google)'
 )
@@ -438,14 +449,14 @@ ARCHIVE_EXT_QUERY = (
 EXT_STATUS_OK = re.compile(r"^(public domain\.?|[\w .,'&()-]+ is unaware of any copyright restrictions (for|on) this item\.?)$", re.I)
 # The only licenseurl values allowed: public domain mark, CC0, the old CC public-domain dedication.
 EXT_LICENSE_OK = re.compile(r"^https?://creativecommons\.org/(publicdomain/(mark|zero)/1\.0|licenses/publicdomain)/?$", re.I)
-MODERN_YEAR = re.compile(r"\b(19[3-9]\d|20\d\d)\b")
+MODERN_YEAR = re.compile(rf"\b({_years_regex(FIRST_PROTECTED_YEAR, 2099)})\b")
 # Notices that show the scanned copy is a later, possibly copyrighted edition (checked in the first pages).
 MODERN_NOTICE = re.compile(
-    r"(copyright(ed)?|\(c\)|©)\s*(,?\s*(by|in)?\s*[^\n]{0,60}?)?\b(19[3-9]\d|20\d\d)\b|\bISBN\b|"
-    r"reprinted\s+(in\s+)?(19[3-9]\d|20\d\d)", re.I)
+    rf"(copyright(ed)?|\(c\)|©)\s*(,?\s*(by|in)?\s*[^\n]{{0,60}}?)?\b({_years_regex(FIRST_PROTECTED_YEAR, 2099)})\b|\bISBN\b|"
+    rf"reprinted\s+(in\s+)?({_years_regex(FIRST_PROTECTED_YEAR, 2099)})\b", re.I)
 RIGHTS_RESERVED = re.compile(r"all rights reserved", re.I)
-# A copyright notice dated before 1931 has expired in the US ("Copyright, 1928 ... All rights reserved").
-OLD_COPYRIGHT = re.compile(r"(copyright(ed)?|\(c\)|©)[^\n]{0,80}?\b(1[5-8]\d\d|19[0-2]\d|1930)\b", re.I)
+# A copyright notice dated in a public-domain year has expired in the US ("Copyright, 1928 ... All rights reserved").
+OLD_COPYRIGHT = re.compile(rf"(copyright(ed)?|\(c\)|©)[^\n]{{0,80}}?\b(1[5-8]\d\d|{_years_regex(1900, LAST_PD_YEAR)})\b", re.I)
 # Medical, scientific and other serials that the Internet Archive mis-tags with a religion subject.
 EXT_OFF_TOPIC = re.compile(r"medic|surg|pharmac|dental|veterin|nurs|engineer|chemi|physic|zoolog|phytolog|"
                            r"botan|scien|health|royal society", re.I)
@@ -460,16 +471,16 @@ EXT_RELIGIOUS = re.compile(r"church|christ|mission|bapti|method|presbyt|luther|c
 
 def archive_check_extended(md):
     """Checks for an item without the NOT_IN_COPYRIGHT flag. Returns None if it is clearly public domain
-    in the US (published before 1931, nothing later in its metadata, no restrictive rights), else the reason."""
+    in the US (published in or before LAST_PD_YEAR, nothing later in its metadata, no restrictive rights), else the reason."""
     status = md.get("possible-copyright-status")
     if status == "NOT_IN_COPYRIGHT":
         return archive_check(md)
     if status and not EXT_STATUS_OK.match(str(status).strip()):
         return f"copyright status {status!r}"
-    # Every four-digit year in the year and date fields (e.g. "Spring 1928", "1869-1882") must be before 1931.
+    # Every four-digit year in the year and date fields (e.g. "Spring 1928", "1869-1882") must be LAST_PD_YEAR or earlier.
     years = [int(y) for k in ("year", "date") for y in re.findall(r"(?<!\d)(1[4-9]\d\d|20\d\d)(?!\d)", str(md.get(k) or ""))]
     if not years or max(years) > LAST_PD_YEAR:
-        return f"publication year {md.get('year') or md.get('date')!r} not before 1931"
+        return f"publication year {md.get('year') or md.get('date')!r} not before {FIRST_PROTECTED_YEAR}"
     if "google" in str(md.get("sponsor", "")).lower() or \
             re.search(r"digiti[sz]ed by google", " ".join(str(md.get(k) or "") for k in ("description", "notes")), re.I):
         return "Google-digitized (carries usage restrictions)"
@@ -495,7 +506,7 @@ def archive_check_extended(md):
                     and MODERN_YEAR.search(str(v)):
                 return f"{key} suggests a modern edition: {str(v)[:120]!r}"
             if key in ("title", "publisher", "edition") and v and MODERN_YEAR.search(str(v)):
-                return f"{key} names a year after 1930: {str(v)[:120]!r}"
+                return f"{key} names a year after {LAST_PD_YEAR}: {str(v)[:120]!r}"
     # Items with no scanning centre, contributing library or public-domain licence are personal uploads
     # with nothing but the uploader's date to go on; leave them out.
     if not (md.get("scanningcenter") or md.get("contributor") or lic):
@@ -564,7 +575,7 @@ def fetch_archive_item(ident, out, src_id, m, extended=False):
         f"Title: {first(md.get('title'))}\nAuthor: {first(md.get('creator'))}\n"
         f"Published: {first(md.get('publisher'))} {first(md.get('year') or md.get('date'))}\n"
         f"Scan: https://archive.org/details/{ident}\n"
-        f"Rights: Public domain in the USA (published before 1931). OCR text; may contain recognition errors.\n\n"
+        f"Rights: Public domain in the USA (published before {FIRST_PROTECTED_YEAR}). OCR text; may contain recognition errors.\n\n"
         + body, encoding="utf-8")
     m.add(dest, url, "Public domain in the USA")
 
@@ -1081,6 +1092,104 @@ def fetch_doab(src, out, limit):
     m.save()
 
 
+# ---------------------------------------------------------------- Library of Congress digitized books
+
+# The Library of Congress "Selected Digitized Books" data package: about 90,000 books with OCR text.
+# Its README says "The books in this collection are in the public domain and are free to use and
+# reuse" (credit line: Library of Congress). A book is kept when its Library of Congress subject
+# headings name a Bible, theology, preaching, worship or church topic, it is not access-restricted,
+# and it was published in a US public-domain year. Nearly all of these books were scanned by the
+# Internet Archive for the Library, so a book is left out when its Internet Archive copy is already
+# matched by archive-org-pd or archive-org-pd-extended.
+LOC_BASE = "https://data.labs.loc.gov/digitized-books/"
+LOC_SUBJECT = re.compile(
+    r"bible|theolog|sermon|church|christian|catechism|creed|confession|prayer|devotion|puritan|bapti|"
+    r"presbyter|methodis|congregational|quaker|friends, society|reformation|jesus|\bchrist\b|salvation|"
+    r"sacrament|hymn|clergy|missions|evangel|lutheran|episcopal|catholic|protestant|gospel|worship|"
+    r"apologetic|holy spirit|trinity|\bgod\b|atonement|eschatolog|millennial|sabbath|lord's supper|"
+    r"spiritual life|meditation|conversion|regeneration|grace \(theology\)|sanctification|justification|"
+    r"pastoral|preaching|religious|religion", re.I)
+LOC_NOT = re.compile(r"religious (art|architecture)|church architecture|church buildings", re.I)
+
+
+def loc_text(body):
+    """Some of the package's .txt files hold a Python bytes literal (b'...\\n...') instead of plain text."""
+    import ast
+    raw = body.strip()
+    if raw[:2] in (b"b'", b'b"'):
+        try:
+            return ast.literal_eval(raw.decode("ascii", "replace")).decode("utf-8", "replace")
+        except (ValueError, SyntaxError):
+            pass
+    return body.decode("utf-8", "replace")
+
+
+def fetch_loc_books(src, out, limit):
+    m = Manifest(out / src["id"], src["id"], "Public domain (Library of Congress collection rights statement)")
+    csv.field_size_limit(1 << 30)
+    meta = list(csv.DictReader(io.StringIO(http_get_resumable(LOC_BASE + "metadata.csv").decode("utf-8"))))
+    files = {}
+    for line in http_get_resumable(LOC_BASE + "manifest.txt").decode("utf-8").splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 5 and parts[0].endswith(".txt"):
+            files[parts[1].rstrip("/")] = ("https://" + parts[4], parts[2])
+    print(f"  {len(meta)} books in the data package, {len(files)} with OCR text")
+    have = set(archive_ids()) | set(archive_ids(ARCHIVE_EXT_QUERY))
+    print(f"  {len(have)} Internet Archive items already matched by the archive.org sources")
+    picked = []
+    for r in meta:
+        subj = r.get("subject") or ""
+        if not LOC_SUBJECT.search(subj) or LOC_NOT.search(subj) and not re.search(r"bible|theolog|sermon", subj, re.I):
+            continue
+        picked.append(r)
+    picked = [r for i, r in enumerate(picked) if in_shard(i)]
+    if limit:
+        picked = picked[:limit]
+    print(f"  {len(picked)} books on religious subjects in this shard")
+    kept = 0
+    for r in picked:
+        item = (r.get("id") or "").rstrip("/")
+        title = re.sub(r"\s+", " ", r.get("title") or "").strip()
+        if out_of_time():
+            m.skip(item, "time budget reached; not fetched in this run")
+            continue
+        if str(r.get("access_restricted")).lower() == "true":
+            m.skip(item, "access-restricted")
+            continue
+        years = [int(y) for y in re.findall(r"\b(1[4-9]\d\d|20\d\d)\b", (r.get("date") or "") + " " + (r.get("dates") or ""))]
+        if not years or max(years) > LAST_PD_YEAR:
+            m.skip(item, f"date {r.get('date')!r} is not a US public-domain year (last: {LAST_PD_YEAR})")
+            continue
+        ia = re.search(r"gdcmassbookdig\.([A-Za-z0-9_.-]+?)/", r.get("aka") or "")
+        if ia and ia.group(1) in have:
+            m.skip(item, f"already collected from the Internet Archive ({ia.group(1)})")
+            continue
+        if item not in files:
+            m.skip(item, "no OCR text in the data package")
+            continue
+        url, md5 = files[item]
+        try:
+            body = http_get(url, delay=0.3)
+        except Exception as e:  # noqa: BLE001
+            m.skip(item, f"download failed: {e}")
+            continue
+        text = loc_text(body)
+        lccn = item.rsplit("/", 1)[1]
+        dest = out / src["id"] / lccn[:4]
+        dest.mkdir(parents=True, exist_ok=True)
+        p = dest / f"{lccn}.txt"
+        p.write_text(
+            f"Title: {title}\nAuthor: {r.get('contributor') or ''}\nPublished: {r.get('date') or min(years)}\n"
+            f"Subjects: {r.get('subject') or ''}\nLanguage: {r.get('language') or ''}\n"
+            f"Source: {r.get('url') or item}\n"
+            "Rights: Public domain. Library of Congress, Selected Digitized Books (credit line: Library of "
+            "Congress). OCR text; may contain recognition errors.\n\n" + text,
+            encoding="utf-8")
+        m.add(p, url, "Public domain")
+        kept += 1
+    m.save()
+
+
 # ---------------------------------------------------------------- Standard Ebooks
 
 # Standard Ebooks dedicates its own work to the public domain (CC0) and releases only texts it
@@ -1384,6 +1493,8 @@ def main():
         fetch_unfoldingword(src, out, a.limit)
     elif src["id"] == "doab-christianity":
         fetch_doab(src, out, a.limit)
+    elif src["id"] == "loc-digitized-books":
+        fetch_loc_books(src, out, a.limit)
     elif src["id"] == "standard-ebooks-religion":
         fetch_standard_ebooks(src, out, a.limit)
     elif src["id"] == "wikisource-christian":
