@@ -39,7 +39,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "catalog" / "sources.yaml"
 EBIBLE_CSV = ROOT / "catalog" / "ebible-licenses.csv"
-USER_AGENT = "open-bible-library-fetch/1.0 (+https://github.com/drjeffdanz/open-bible-library)"
+USER_AGENT = "forge-and-word-open-library-fetch/1.0 (+https://github.com/drjeffdanz/forge-and-word-open-library)"
 
 EBIBLE_OPEN = {"public-domain", "CC-BY-4.0", "CC-BY-SA-4.0", "CC-BY-SA-3.0"}
 EBIBLE_ND = {"CC-BY-ND-4.0"}
