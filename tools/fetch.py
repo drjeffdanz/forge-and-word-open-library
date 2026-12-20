@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch the parts of the Open Bible Library that are too large for git
+"""Fetch the parts of the Open Forge and Word Library that are too large for git
 or that live outside GitHub, keeping only what the license allows.
 
 Usage:

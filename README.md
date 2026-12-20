@@ -1,4 +1,4 @@
-# Open Bible Library
+# Open Forge and Word Library
 
 A free, open archive of historical Bible study resources: original-language texts, translations, lexicons, cross-references, church fathers, Jewish commentary, classic Christian books and biblical geography. Built in the open, in the spirit of [Lastbook](https://lastbook.org/): collect what is free to share, keep it organized, and make it available offline.
 
