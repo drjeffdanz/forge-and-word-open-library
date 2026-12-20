@@ -69,6 +69,15 @@ Each book gets a **quality score** from 0 to 100, measured from its text, not it
 
 Anything that kept a book back is listed in its `held_back` field. To clean a release that is already built, run Build archive with `step` set to `clean only` (and `only` set to one source id if you want just that source). To check one file: `python tools/normalize.py --file book.txt --source archive-org-pd`.
 
+### Single-book access for the library guide
+
+The clean shards are `.tar.gz`, so reading one book means downloading its whole shard. After cleaning, Build archive runs `tools/guide_pack.py`, which repacks every book that is ready for reading into `guide-<source>-shardXofN.zip` (each book compressed on its own, without its front matter) and publishes:
+
+- `guide-catalog.json.gz`: every ready book's metadata plus the asset, byte offset and length of its text, so a reader can fetch one book with an HTTP Range request and inflate it. The Forge & Word library guide uses it.
+- `guide-index.jsonl.gz`: the same locations, one line per book, kept so a one-source rebuild only repacks that source.
+
+To build these for a release that is already cleaned, run Build archive with `step` set to `guide only`.
+
 ## License rules
 
 - Public domain, CC0, CC BY, CC BY-SA, ODbL: allowed in `library/` and in the main archive.
