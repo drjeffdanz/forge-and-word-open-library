@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""License and layout checks for the Open Bible Library. Run in CI on every pull request.
+"""License and layout checks for the Forge and Word Open Library. Run in CI on every pull request.
 
 Fails if:
   * a catalog entry is missing a license or evidence link, or has an unknown tier/method

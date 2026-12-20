@@ -339,7 +339,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="${{ needs.tag.outputs.tag }}"
-          notes="Public-domain and openly licensed material. Follow each dataset's attribution terms (see MANIFEST*.json and SOURCE.json in each archive). CC BY-ND translations must stay unmodified."
+          notes="Forge and Word Open Library monthly archive. Public-domain and openly licensed material. Follow each dataset's attribution terms (see MANIFEST*.json and SOURCE.json in each archive). CC BY-ND translations must stay unmodified."
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "$tag" --notes "$notes" || true
           gh release upload "$tag" pkg/* --clobber
 
