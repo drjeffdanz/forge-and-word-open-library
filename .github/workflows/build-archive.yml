@@ -13,6 +13,12 @@ name: Build archive
 # score and "ready for reading / narration" flags (tools/normalize.py), and upload them as
 # clean-<source>-shardXofN.tar.gz.part* plus one clean-catalog.jsonl.gz and clean-summary.md for the
 # release. To clean a release that is already built without fetching again, run with step "clean only".
+#
+# Last, the "guide" jobs repack the books that are ready for reading into guide-<shard>.zip files
+# (each book compressed on its own) and publish guide-catalog.json.gz, which says where each book's
+# bytes start (tools/guide_pack.py). The Forge & Word library guide reads single books from them with
+# HTTP Range requests. To build only these for a release that is already cleaned, run with step
+# "guide only".
 
 on:
   workflow_dispatch:
@@ -28,7 +34,7 @@ on:
       step:
         description: "What to run"
         type: choice
-        options: ["fetch and clean", "clean only"]
+        options: ["fetch and clean", "clean only", "guide only"]
         default: "fetch and clean"
   schedule:
     - cron: "17 6 1 * *"
@@ -66,7 +72,7 @@ jobs:
 
   fetch:
     needs: tag
-    if: needs.tag.outputs.skip != 'true' && github.event.inputs.step != 'clean only'
+    if: needs.tag.outputs.skip != 'true' && github.event.inputs.step != 'clean only' && github.event.inputs.step != 'guide only'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -347,7 +353,7 @@ jobs:
   # one clean job per fetched asset. Runs even if some fetch jobs failed, so the rest still get cleaned.
   plan-clean:
     needs: [tag, fetch]
-    if: always() && needs.tag.result == 'success' && needs.tag.outputs.skip != 'true'
+    if: always() && needs.tag.result == 'success' && needs.tag.outputs.skip != 'true' && github.event.inputs.step != 'guide only'
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.p.outputs.matrix }}
@@ -454,3 +460,99 @@ jobs:
           python tools/normalize.py --merge-catalogs $(ls prev/*.gz 2>/dev/null) catalogs/*.jsonl --out out/clean-catalog.jsonl.gz
           cat out/clean-summary.md >> "$GITHUB_STEP_SUMMARY"
           gh release upload "$tag" out/clean-catalog.jsonl.gz out/clean-summary.md --clobber
+
+  # Lists the clean shards in the release (after clean-catalog, or straight away for "guide only"),
+  # one guide job per shard.
+  plan-guide:
+    needs: [tag, clean-catalog]
+    if: always() && needs.tag.result == 'success' && needs.tag.outputs.skip != 'true' && needs.clean-catalog.result != 'failure'
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+      count: ${{ steps.p.outputs.count }}
+    steps:
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.tag.outputs.tag }}
+          ONLY: ${{ github.event.inputs.only }}
+        run: |
+          : > names
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id 2>/dev/null) || id=""
+          for page in $(seq 1 20); do
+            [ -z "$id" ] && break
+            got=$(gh api "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100&page=$page" --jq '.[].name')
+            [ -z "$got" ] && break
+            echo "$got" >> names
+          done
+          python3 - "$ONLY" <<'PY' >> "$GITHUB_OUTPUT"
+          import json, re, sys
+          only = sys.argv[1]
+          jobs = []
+          for n in sorted({re.sub(r"\.tar\.gz\.part\d+$", "", n) for n in open("names").read().split()}):
+              m = re.fullmatch(r"clean-(.+)-shard(\d+)of(\d+)", n)
+              if m and (not only or only == m.group(1)):
+                  jobs.append({"name": n[len("clean-"):]})
+          print("matrix=" + json.dumps({"include": jobs}))
+          print(f"count={len(jobs)}")
+          PY
+          cat "$GITHUB_OUTPUT"
+
+  guide:
+    needs: [tag, plan-guide]
+    if: always() && needs.plan-guide.result == 'success' && needs.plan-guide.outputs.count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.plan-guide.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Repack the books that are ready for reading
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p parts pkg index
+          gh release download "${{ needs.tag.outputs.tag }}" -R "$GITHUB_REPOSITORY" -p "clean-${{ matrix.name }}.tar.gz.part*" -D parts
+          cat parts/* | python -u tools/guide_pack.py pack --name "${{ matrix.name }}" --out pkg
+          rm -rf parts
+          mv pkg/*.jsonl index/
+          ls -la pkg index
+          gh release upload "${{ needs.tag.outputs.tag }}" pkg/* --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guide-index-${{ matrix.name }}
+          path: index/
+          retention-days: 7
+
+  # One guide catalog for the release. Shards packed by an earlier run are kept from the release's
+  # previous guide-index.jsonl.gz.
+  guide-catalog:
+    needs: [tag, guide]
+    if: always() && needs.guide.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: guide-index-*
+          path: index
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ needs.tag.outputs.tag }}"
+          mkdir -p prev out
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" -p clean-catalog.jsonl.gz -D prev
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" -p guide-index.jsonl.gz -D prev 2>/dev/null || true
+          python tools/guide_pack.py catalog --tag "$tag" --catalog prev/clean-catalog.jsonl.gz \
+            --index $(ls prev/guide-index.jsonl.gz 2>/dev/null) index/*.jsonl \
+            --out out/guide-catalog.json.gz --index-out out/guide-index.jsonl.gz | tee -a "$GITHUB_STEP_SUMMARY"
+          gh release upload "$tag" out/guide-catalog.json.gz out/guide-index.jsonl.gz --clobber
