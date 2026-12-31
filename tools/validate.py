@@ -92,6 +92,8 @@ def main():
             errors.append(f"{rel}: {f.stat().st_size // (1024 * 1024)} MB is too large for git; mirror it instead")
         if f.name in FORBIDDEN_NAMES or any(part in FORBIDDEN_NAMES for part in rel.parts):
             errors.append(f"{rel}: forbidden (non-redistributable or license-mixed) material")
+        if f.stem.endswith("_CCEL"):
+            errors.append(f"{rel}: CCEL text (non-commercial use only)")
         if f.suffix.lower() in FORBIDDEN_SUFFIXES:
             errors.append(f"{rel}: scanned PDFs are not vendored; check the scan's own terms")
 

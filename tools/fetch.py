@@ -422,8 +422,9 @@ def archive_check(md):
     """Return None if the item is clearly public domain in the US and unrestricted, else the reason."""
     if md.get("possible-copyright-status") != "NOT_IN_COPYRIGHT":
         return f"copyright status {md.get('possible-copyright-status')!r}"
-    year = re.match(r"\d{4}", str(md.get("year") or md.get("date") or ""))
-    if not year or int(year.group()) > LAST_PD_YEAR:
+    # Library catalogs also write years as "c1900" or "[1864]".
+    year = re.match(r"\W?c?(\d{4})(?!\d)", str(md.get("year") or md.get("date") or ""))
+    if not year or int(year.group(1)) > LAST_PD_YEAR:
         return f"publication year {md.get('year') or md.get('date')!r} not before {FIRST_PROTECTED_YEAR}"
     if "google" in str(md.get("sponsor", "")).lower():
         return "Google-digitized (carries usage restrictions)"
@@ -432,6 +433,14 @@ def archive_check(md):
     for key in ("rights", "licenseurl", "possible-copyright-status-note"):
         if md.get(key) and RESTRICTIVE.search(str(md.get(key))):
             return f"{key}: {md.get(key)}"
+    return personal_upload(md)
+
+
+def personal_upload(md):
+    """Reason to refuse an item that no library or scanning centre stands behind, else None. Its date and its
+    "public domain" mark are only the uploader's word: a 2025 textbook was once uploaded as "1910, public domain"."""
+    if not (md.get("scanningcenter") or md.get("contributor")):
+        return "personal upload with no scanning centre or contributing library to vouch for its date"
     return None
 
 
@@ -507,10 +516,9 @@ def archive_check_extended(md):
                 return f"{key} suggests a modern edition: {str(v)[:120]!r}"
             if key in ("title", "publisher", "edition") and v and MODERN_YEAR.search(str(v)):
                 return f"{key} names a year after {LAST_PD_YEAR}: {str(v)[:120]!r}"
-    # Items with no scanning centre, contributing library or public-domain licence are personal uploads
-    # with nothing but the uploader's date to go on; leave them out.
-    if not (md.get("scanningcenter") or md.get("contributor") or lic):
-        return "personal upload with no scanning centre, contributing library or public-domain mark"
+    reason = personal_upload(md)
+    if reason:
+        return reason
     collections = md.get("collection") or []
     if "periodicals" in (collections if isinstance(collections, list) else [collections]):
         name = " ".join(str(md.get(k) or "") for k in ("title", "publisher"))
@@ -533,6 +541,32 @@ def modern_notice(body):
     for r in RIGHTS_RESERVED.finditer(head):
         if not OLD_COPYRIGHT.search(head[max(0, r.start() - 300):r.start()]):
             return r.group(0)
+    return None
+
+
+# Text made from the Christian Classics Ethereal Library's files, which are for non-commercial use only.
+CCEL_MARK = re.compile(r"\bccel\.org\b|Christian Classics Ethereal Library", re.I)
+YEAR_IN_TEXT = re.compile(r"(?<![\d.,:/-])(19[3-9]\d|20\d\d|21[0-2]\d|18[4-9]\d|19[0-2]\d)(?![\d,:/-])")
+
+
+def modern_text(body):
+    """Reason to refuse a text that shows it is newer than its catalog date, else None.
+
+    Libraries often date a journal volume by the year the journal began, so a 1968 volume can be listed
+    as 1915. Such a text names recent years again and again. OCR noise and paragraph numbers also look like
+    years, but they hit future years (2035-2126) just as often as recent ones, so those are the control."""
+    if CCEL_MARK.search(body):
+        return "made from a Christian Classics Ethereal Library file (non-commercial use only)"
+    recent = future = old = 0
+    for y in map(int, YEAR_IN_TEXT.findall(body)):
+        if LAST_PD_YEAR + 5 <= y <= LAST_PD_YEAR + 96:
+            recent += 1
+        elif LAST_PD_YEAR + 105 <= y <= LAST_PD_YEAR + 196:
+            future += 1
+        elif 1840 <= y <= LAST_PD_YEAR:
+            old += 1
+    if recent >= 30 and recent * 1e6 / len(body) >= 20 and recent >= 8 * max(future, 1) and recent >= old / 10:
+        return f"text names years after {LAST_PD_YEAR + 4} {recent} times, so it is newer than its catalog date"
     return None
 
 
@@ -562,6 +596,10 @@ def fetch_archive_item(ident, out, src_id, m, extended=False):
         body = http_get_resumable(url).decode("utf-8", "replace")
     except Exception as e:  # noqa: BLE001
         m.skip(ident, f"text failed: {e}")
+        return
+    reason = modern_text(body)
+    if reason:
+        m.skip(ident, reason)
         return
     if extended:
         notice = modern_notice(body)
@@ -610,6 +648,25 @@ def fetch_archive(src, out, limit, extended=False):
         list(pool.map(work, ids))
     if out_of_time():
         print(f"  time budget reached after {done} of {len(ids)} items")
+    m.save()
+
+
+# Hand-picked scans that fill gaps in standard works (see the notes in the list). The subject queries
+# above miss them because the Internet Archive lists them with no subject, or with an odd one.
+GAP_LIST = ROOT / "catalog" / "classic-gaps.txt"
+
+
+def gap_ids():
+    lines = (line.split("#", 1)[0].strip() for line in GAP_LIST.read_text(encoding="utf-8").splitlines())
+    return [line for line in lines if line]
+
+
+def fetch_classic_gaps(src, out, limit):
+    """Fetch the scans on the list. Each still has to pass the same checks as archive-org-pd-extended."""
+    m = Manifest(out / src["id"], src["id"], "Public domain in the USA (per item)")
+    ids = [x for i, x in enumerate(gap_ids()) if in_shard(i)]
+    with ThreadPoolExecutor(max_workers=ARCHIVE_WORKERS) as pool:
+        list(pool.map(lambda x: fetch_archive_item(x, out, src["id"], m, extended=True), ids[:limit or None]))
     m.save()
 
 
@@ -1376,6 +1433,22 @@ def ws_license(cats):
     return "; ".join(lic), None
 
 
+def ws_from_ccel(title):
+    """True if the work's page or talk page credits the Christian Classics Ethereal Library as its source.
+    Several big sets (such as the Ante-Nicene Fathers) were converted from CCEL's files, whose terms are
+    non-commercial. A plain "External links" mention on the work's own page does not count."""
+    j = ws_api(action="query", prop="revisions", rvprop="content", rvslots="main", titles=f"{title}|Talk:{title}")
+    for p in j["query"]["pages"]:
+        if not p.get("revisions"):
+            continue
+        text = p["revisions"][0]["slots"]["main"]["content"]
+        if p["ns"] == 0:
+            text = "\n".join(re.findall(r"^\s*\|\s*(?:source|notes)\s*=.*$", text, re.M | re.I))
+        if re.search(r"\bccel\b|Christian Classics Ethereal", text, re.I):
+            return True
+    return False
+
+
 def fetch_wikisource(src, out, limit):
     m = Manifest(out / src["id"], src["id"], "Public domain or CC BY-SA 4.0 (per work; Wikisource contributions CC BY-SA 4.0)")
     works = [w for i, w in enumerate(ws_works()) if in_shard(i)]
@@ -1397,6 +1470,9 @@ def fetch_wikisource(src, out, limit):
             lic, reason = ws_license(cats)
             if reason:
                 m.skip(title, reason)
+                continue
+            if ws_from_ccel(page["title"]):
+                m.skip(title, "transcribed from a Christian Classics Ethereal Library file (non-commercial use only)")
                 continue
             years = [int(c[:4]) for c in cats if re.fullmatch(r"\d{4} works", c)]
             if years and min(years) > LAST_PD_YEAR and not any(c.lower().startswith(("cc-", "wikisource translations")) for c in cats) \
@@ -1485,6 +1561,8 @@ def main():
         fetch_archive(src, out, a.limit)
     elif src["id"] == "archive-org-pd-extended":
         fetch_archive(src, out, a.limit, extended=True)
+    elif src["id"] == "classic-gaps":
+        fetch_classic_gaps(src, out, a.limit)
     elif src["id"] == "tcp-religious":
         fetch_tcp(src, out, a.limit)
     elif src["id"] == "tcp-eebo-phase2":

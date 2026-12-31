@@ -4,7 +4,8 @@ These sources were reviewed on 2026-11-25 (two passes) and are **not** collected
 
 | Source | Why it is excluded |
 | --- | --- |
-| Christian Classics Ethereal Library (ccel.org) | Its [copyright policy](https://www.ccel.org/about/copyright.html) allows personal, educational and non-profit use only, and requires permission to republish. Get the same public-domain works from Project Gutenberg or Wikisource instead. Permission has been requested from CCEL (2026-11); nothing is added unless written permission covers commercial use. |
+| Christian Classics Ethereal Library (ccel.org) | Its [copyright policy](https://www.ccel.org/about/copyright.html) allows personal, educational and non-profit use only, and requires permission to republish. Get the same public-domain works from Project Gutenberg or Wikisource instead. CCEL answered on 2026-11-30: its files may be redistributed free of charge, but for non-commercial use only. The library also feeds paid material, so CCEL files, and texts converted from them (such as Wikisource's Ante-Nicene Fathers), stay out (owner decision, 2026-12-31). Scans of the printed books are used instead; see `catalog/classic-gaps.txt`. |
+| Personal uploads on archive.org (no scanning centre or contributing library) | The date and the "public domain" mark are only the uploader's word. One such upload was a 2025 textbook dated 1910. |
 | HistoricalChristianFaith/Commentaries-Database | Its LICENSE says some entries are excerpts of works still under copyright, included as fair use. Fair use does not carry over to a redistributed library. |
 | NonlinearFruit/Creeds.json | Its README says the repo as a whole is not licensed for reuse, and lists several copyrighted texts and translations. |
 | robertrouse/theographic-bible-metadata | Licensed CC BY-SA, but built from sources with their own terms (a copyrighted chronology, CCEL's Easton XML, Digital Manna). |

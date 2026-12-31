@@ -77,7 +77,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      # 216 jobs; 10 at a time keeps the load on archive.org moderate (each job fetches 4 items at once).
+      # 217 jobs; 10 at a time keeps the load on archive.org moderate (each job fetches 4 items at once).
       max-parallel: 10
       matrix:
         include:
@@ -131,6 +131,7 @@ jobs:
           - { source: archive-org-pd, shard: "30/32", tier: open }
           - { source: archive-org-pd, shard: "31/32", tier: open }
           - { source: perseus-latin, shard: "0/1", tier: open }
+          - { source: classic-gaps, shard: "0/1", tier: open }
           - { source: archive-org-pd-extended, shard: "0/150", tier: open }
           - { source: archive-org-pd-extended, shard: "1/150", tier: open }
           - { source: archive-org-pd-extended, shard: "2/150", tier: open }
