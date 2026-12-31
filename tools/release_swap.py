@@ -39,6 +39,8 @@ def gh(*args, tries=7):
         r = subprocess.run(["gh", *args], capture_output=True, text=True)
         if r.returncode == 0:
             return r.stdout
+        if "DELETE" in args and "HTTP 404" in r.stderr:
+            return ""  # already gone: an earlier try worked but its reply was lost
         print(f"gh {' '.join(args[:4])}: {r.stderr.strip()[:300]} {r.stdout[:200]}", flush=True)
         if i < tries - 1:
             time.sleep(10 * 2 ** i)
