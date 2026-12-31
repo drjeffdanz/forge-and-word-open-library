@@ -85,7 +85,7 @@ def filter_tar(src, dst, gone):
     """Copy a .tar.gz without the withdrawn books. Returns (books removed, books kept)."""
     removed = kept = 0
     rows, summary = [], None
-    with tarfile.open(src, "r|gz") as a, tarfile.open(dst, "w|gz") as b:
+    with tarfile.open(src, "r|gz") as a, tarfile.open(str(dst), "w|gz") as b:
         for m in a:
             if not m.isfile():
                 b.addfile(m)
