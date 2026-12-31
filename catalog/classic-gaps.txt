@@ -1,0 +1,58 @@
+# Scans fetched by the classic-gaps source (tools/fetch.py): one Internet Archive identifier per line.
+# Standard works that the Christian Classics Ethereal Library (CCEL) is known for and this library lacked,
+# or had only in poor text. CCEL's own files are not used (non-commercial terms), so these are scans of the
+# printed books by libraries and the Internet Archive. Hand-checked 2026-12-31; each scan must still pass
+# the per-item checks when it is fetched. "Score" is the text quality from tools/normalize.py.
+
+# John Gill, Exposition of the Old and New Testaments (the library had only the Song of Solomon)
+bim_eighteenth-century_an-exposition-of-the-old_1765_1   # OT 1: Genesis-Numbers, 1765 (score 83)
+bim_eighteenth-century_an-exposition-of-the-old_1765_2   # OT 2: Deuteronomy-Kings, 1765 (score 66, below the reading bar; best copy found)
+bim_eighteenth-century_an-exposition-of-the-old_1765_3   # OT 3: Chronicles-Psalms part 1, 1765 (score 83)
+bim_eighteenth-century_an-exposition-of-the-old_1765_4   # OT 4: Psalms part 2-Song of Solomon, 1765 (score 84)
+expositionofbook0001gill                                 # Prophets 1: Isaiah-Lamentations (score 83)
+expositionofbook0002gill                                 # Prophets 2: Ezekiel-Malachi, 1758 (score 86)
+bim_eighteenth-century_an-exposition-of-the-new_1746_1   # NT 1: Matthew onward, 1746 (score 75)
+bim_eighteenth-century_an-exposition-of-the-new_1746_2   # NT 2: to Corinthians, 1746 (score 83)
+expositionofnewt0003john                                 # NT 3: Galatians-Revelation, 1811 (score 98)
+
+# Easton's Illustrated Bible Dictionary (the library had a small part of it)
+illustratedbible00east                                   # 1893, Library of Congress copy (score 96)
+
+# Philip Schaff
+creedsofchristen0003phil                                 # Creeds of Christendom 3: Evangelical Protestant creeds, 1919 printing (score 78)
+bibliothecasymbo020scha                                  # Creeds of Christendom 2: Greek and Latin creeds, 1919 (score 47: half of it is Greek and Latin; best copy found)
+bwb_W9-AOS-732_II                                        # History of the Christian Church 2: Ante-Nicene, 1887 (score 90)
+
+# Albert Barnes, Notes on the Psalms
+notescriticalexp0002albe                                 # volume 2, 1869 (score 97)
+notescriticalexp03barnuoft                               # volume 3, 1864 (score 91)
+
+# Josephus, Complete Works (Whiston), 1900, four volumes. completeworksofj1900jose is listed as volume 1
+# but holds volume 3, so volume 1 is the University of California copy.
+completeworksofj01jose                                   # volume 1 (score 96)
+completeworksofj19002jose                                # volume 2 (score 100)
+completeworksofj19003jose                                # volume 3 (score 99)
+completeworksofj19004jose                                # volume 4 (score 97)
+
+# Edersheim, Life and Times of Jesus the Messiah, 1899
+lifetimesofjesus01ederuoft                               # volume 1 (score 92)
+lifetimesofjesus02ederuoft                               # volume 2 (score 96)
+
+# John Wesley, Journal, 1903, four volumes
+journalofrevjohn01wesl                                   # volume 1 (score 92)
+journalofrevjohn02wesl                                   # volume 2 (score 94)
+journalofrevjohn03wesl                                   # volume 3 (score 93)
+journalofrevjohn04wesl                                   # volume 4 (score 85)
+
+# Single works
+martinlutheronbo00luth                                   # Luther, Bondage of the Will, 1823 (score 98)
+tabletalkofmarti1872luth                                 # Luther, Table Talk, 1872 (score 100)
+workofholyspirit00kuyp                                   # Kuyper, The Work of the Holy Spirit, 1900 (score 100)
+christianincom00gurn                                     # Gurnall, The Christian in Complete Armour, 1845 (score 100)
+morningbymorning01spur                                   # Spurgeon, Morning by Morning, 1866 (score 99)
+eveningbyevening00spur                                   # Spurgeon, Evening by Evening, 1884 (score 99)
+thechequebookoft00purguoft                               # Spurgeon, The Cheque Book of the Bank of Faith, 1893 (score 99)
+ontemptationmort00owen                                   # Owen, On Temptation and the Mortification of Sin, 1860 (score 100)
+stanselmeproslog00anseuoft                               # Anselm, Proslogium, Monologium and Cur Deus Homo, 1903 (score 100)
+saintbernardlove00bernuoft                               # Bernard of Clairvaux, On the Love of God, 1884 (score 100)
+centuriesmeditat00trahuoft                               # Traherne, Centuries of Meditations, 1908 (score 100)

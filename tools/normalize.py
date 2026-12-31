@@ -68,6 +68,7 @@ BOOK_SOURCES = {
     "tcp-eebo-phase2": "hand-keyed",
     "archive-org-pd": "ocr",
     "archive-org-pd-extended": "ocr",
+    "classic-gaps": "ocr",
     "loc-digitized-books": "ocr",
     "doab-christianity": "publisher",
 }
@@ -636,7 +637,7 @@ def load_book(source, path, rel):
         return meta, line_blocks(body)
     if source == "wikisource-christian":
         return meta, line_blocks(body)
-    meta["license"] = "Public domain" + (" in the USA" if source.startswith("archive-org") else "")
+    meta["license"] = "Public domain" + (" in the USA" if source.startswith("archive-org") or source == "classic-gaps" else "")
     return meta, ocr_blocks(body)
 
 

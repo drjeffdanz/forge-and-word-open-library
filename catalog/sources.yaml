@@ -218,7 +218,7 @@ sources:
     tier: open
     method: vendored
     path: library/church-fathers/apostolic-fathers
-    notes: Only texts/ and structured/ are copied. The raw-ccel-lake folder is NOT copied (CCEL terms).
+    notes: Only texts/ and structured/ are copied. The raw-ccel-lake folder and the structured/*_CCEL.txt files are NOT copied (CCEL terms).
 
   - id: first1kgreek
     name: First Thousand Years of Greek (patristic and classical Greek texts, TEI)
@@ -363,10 +363,25 @@ sources:
       than "public domain" or "unaware of any copyright restrictions" is refused; a licenseurl other than
       the CC public domain mark or CC0 is refused (so NC items never get in); a year after the latest US public-domain year in the
       title, publisher or edition, or a reprint/facsimile note with a later year, is refused; personal
-      uploads with no scanning centre, contributing library or public-domain mark are refused; and the
-      first pages of the OCR text must contain no modern copyright notice, ISBN or "all rights reserved".
+      uploads with no scanning centre or contributing library are refused, even with a public-domain mark, because
+      only the uploader vouches for the date; the first pages of the OCR text must contain no modern copyright
+      notice, ISBN or "all rights reserved"; and the whole text must not name recent years again and again (a
+      later volume cataloged under its series' first year) or credit the Christian Classics Ethereal Library.
       Skips Google-digitized items, lending-library and access-restricted items, and medical and science
       serials that the Internet Archive mis-tags with a religion subject.
+
+  - id: classic-gaps
+    name: Standard works missing from the other sets (Gill's Exposition, Easton's Bible Dictionary, Josephus, Edersheim, Wesley's Journal and others), from hand-picked Internet Archive scans (OCR text)
+    upstream: https://archive.org/advancedsearch.php
+    license: Public domain in the USA (published 95 or more years ago; checked per item)
+    evidence: each item's metadata (publication year, rights, scanning library) at https://archive.org/metadata/<identifier>, plus its OCR text
+    tier: open
+    method: fetch
+    notes: >-
+      The books on the hand-checked list in catalog/classic-gaps.txt. They fill gaps in works that the Christian
+      Classics Ethereal Library is known for, without using its files (non-commercial terms). The subject queries
+      of the other two Internet Archive sources miss them. Each scan comes from a library or the Internet Archive's own
+      scanning centres and must pass the same checks as archive-org-pd-extended.
 
   - id: perseus-latin
     name: Perseus canonical Latin literature (background and early Christian Latin texts)
@@ -441,7 +456,8 @@ sources:
     notes: >-
       Uses the MediaWiki API only (the ws-export tool has a bot check, so it is not used). A work is kept
       only if it carries a public-domain (PD-*) or CC BY-SA / CC BY / CC0 license category and no NC, ND,
-      copyright or fair-use category; works published after the latest US public-domain year (1930 in 2026, 1931 from 2027) also need a US-specific public-domain
+      copyright or fair-use category, and its page and talk page do not give the Christian Classics Ethereal
+      Library as the source of the text (non-commercial terms); works published after the latest US public-domain year (1930 in 2026, 1931 from 2027) also need a US-specific public-domain
       category. Encyclopedia articles (Britannica, Catholic Encyclopedia, DNB and similar), films, posters and
       hymn-tune scores are not walked; about 1,600 works are candidates.
       Because Wikisource's contributions are CC BY-SA, an edited copy of these texts must also be shared
