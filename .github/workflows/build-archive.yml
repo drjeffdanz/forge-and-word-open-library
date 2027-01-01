@@ -20,8 +20,8 @@ name: Build archive
 # HTTP Range requests. To build only these for a release that is already cleaned, run with step
 # "guide only".
 #
-# To take books out of a release that is already published (catalog/withdrawn.txt, plus texts the fetcher
-# would refuse today), run with step "withdraw (dry run)", read the notices on the run page, then run
+# To take books out of a release that is already published (catalog/withdrawn.txt, plus Internet
+# Archive and Gutenberg texts the fetcher would refuse today), run with step "withdraw (dry run)", read the notices on the run page, then run
 # with step "withdraw" (tools/withdraw.py). Always give the release's tag. This replaces public files.
 
 on:
@@ -581,7 +581,7 @@ jobs:
           import json, re, sys
           only = sys.argv[1]
           found = {re.sub(r"\.tar\.gz\.part00(\.new)?$", "", n) for n in open("names").read().split()}
-          names = sorted(n for n in found if re.fullmatch(r"archive-org-pd(-extended)?-shard\d+of\d+", n)
+          names = sorted(n for n in found if re.fullmatch(r"(archive-org-pd(-extended)?|gutenberg-christian|wikisource-christian)-shard\d+of\d+", n)
                          and (not only or n.startswith(only + "-shard")))
           print("matrix=" + json.dumps({"name": names}))
           PY

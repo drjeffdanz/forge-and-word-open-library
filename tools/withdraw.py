@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Take books out of a release that is already published, without fetching anything again.
 
-What goes: every Internet Archive identifier in catalog/withdrawn.txt, plus every text that
-tools/fetch.py's modern_text() refuses today (newer than its catalog date, or made from a CCEL file).
+What goes: every item in catalog/withdrawn.txt, plus every text that tools/fetch.py refuses today: for
+Internet Archive scans, modern_text() (newer than its catalog date, or made from a CCEL file); for
+Project Gutenberg, texts that credit CCEL. Wikisource texts go only when listed.
 
     # one shard: the raw .tar.gz and, where the release has them, the clean .tar.gz and guide .zip files
     python tools/withdraw.py shard --name archive-org-pd-shard0of32 --in dl --out out --report r.json
@@ -30,23 +31,31 @@ import fetch  # noqa: E402
 import guide_pack  # noqa: E402
 import normalize  # noqa: E402
 
-LIST = Path(__file__).parent.parent / "catalog" / "withdrawn.txt"
 MARK = "withdrawn: "
-LISTED = "personal upload with no scanning centre or contributing library to vouch for its date"
 
 
-def listed():
-    lines = (l.split("#")[0].strip() for l in LIST.read_text(encoding="utf-8").splitlines())
-    return {l for l in lines if l}
+def listed(source):
+    """{file name without extension: reason} for the listed items of one source."""
+    if source.startswith("archive-org-pd"):
+        return {i: r for i, r in fetch.WITHDRAWN.items() if "/" not in i}
+    return {i.split("/", 1)[1]: r for i, r in fetch.WITHDRAWN.items() if i.startswith(source + "/")}
+
+
+def refuse(source, stem, body):
+    if source.startswith("archive-org-pd"):
+        return fetch.modern_text(body, stem)
+    if source.startswith("gutenberg"):
+        return fetch.CCEL_REASON if fetch.CCEL_MARK.search(body) else None
+    return None  # Wikisource pages often just link to CCEL, so its texts go only when listed
 
 
 def is_meta(name):
     return Path(name).name.startswith(("MANIFEST", "CATALOG", "SUMMARY"))
 
 
-def scan_raw(path, ids):
+def scan_raw(path, source):
     """{identifier: reason} for the books to take out, including any taken out by an earlier run."""
-    gone, kept = {}, 0
+    gone, kept, ids = {}, 0, listed(source)
     with tarfile.open(path, "r|gz") as tar:
         for m in tar:
             if not m.isfile():
@@ -57,8 +66,8 @@ def scan_raw(path, ids):
                         gone[s["item"]] = s["reason"][len(MARK):]
             elif m.name.endswith(".txt"):
                 stem = Path(m.name).stem
-                reason = LISTED if stem in ids else fetch.modern_text(
-                    tar.extractfile(m).read().decode("utf-8", "replace"))
+                reason = ids.get(stem) or refuse(
+                    source, stem, tar.extractfile(m).read().decode("utf-8", "replace"))
                 if reason:
                     gone[stem] = reason
                 else:
@@ -149,7 +158,8 @@ def shard(a):
     others = [p for p in src.iterdir() if ".tar.gz.part" in p.name and not p.name.endswith(".part00")]
     if others:
         sys.exit(f"split archives are not supported: {others}")
-    gone, kept = scan_raw(raw, listed())
+    source = a.name.rsplit("-shard", 1)[0]
+    gone, kept = scan_raw(raw, source)
     print(f"{a.name}: {len(gone)} books to withdraw, {kept} stay")
     counts = {}
     for p in sorted(src.iterdir()):
@@ -163,7 +173,6 @@ def shard(a):
         print(f"  {p.name}: {n[0]} removed, {n[1]} kept")
         if not n[0]:
             (out / p.name).unlink()  # nothing to change
-    source = a.name.rsplit("-shard", 1)[0]
     Path(a.report).write_text(json.dumps({"name": a.name, "kept": kept, "files": counts,
                                           "gone": {f"{source}/{i}": r for i, r in gone.items()}}))
 
@@ -173,9 +182,9 @@ def catalogs(a):
     out.mkdir(parents=True, exist_ok=True)
     reports = [json.loads(Path(p).read_text()) for p in a.reports]
     gone = {k: v for r in reports for k, v in r["gone"].items()}
-    text = {k: v for k, v in gone.items() if v != LISTED}
+    text = {k: v for k, v in gone.items() if k.split("/", 1)[1] not in listed(k.split("/", 1)[0])}
     print(f"::notice title=Withdrawn from {a.tag}::{len(gone)} books from {len(reports)} shards "
-          f"({len(gone) - len(text)} personal uploads, {len(text)} by their text); "
+          f"({len(gone) - len(text)} listed, {len(text)} by their text); "
           f"{sum(r['kept'] for r in reports)} stay in these shards")
     names = sorted(k.split("/")[-1] for k in text)
     for i in range(0, len(names), 60):
