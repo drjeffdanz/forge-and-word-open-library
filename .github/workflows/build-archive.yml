@@ -19,6 +19,10 @@ name: Build archive
 # bytes start (tools/guide_pack.py). The Forge & Word library guide reads single books from them with
 # HTTP Range requests. To build only these for a release that is already cleaned, run with step
 # "guide only".
+#
+# To take books out of a release that is already published (catalog/withdrawn.txt, plus texts the fetcher
+# would refuse today), run with step "withdraw (dry run)", read the notices on the run page, then run
+# with step "withdraw" (tools/withdraw.py). Always give the release's tag. This replaces public files.
 
 on:
   workflow_dispatch:
@@ -34,7 +38,7 @@ on:
       step:
         description: "What to run"
         type: choice
-        options: ["fetch and clean", "clean only", "guide only"]
+        options: ["fetch and clean", "clean only", "guide only", "withdraw (dry run)", "withdraw"]
         default: "fetch and clean"
   schedule:
     - cron: "17 6 1 * *"
@@ -72,7 +76,7 @@ jobs:
 
   fetch:
     needs: tag
-    if: needs.tag.outputs.skip != 'true' && github.event.inputs.step != 'clean only' && github.event.inputs.step != 'guide only'
+    if: needs.tag.outputs.skip != 'true' && github.event.inputs.step != 'clean only' && github.event.inputs.step != 'guide only' && !startsWith(github.event.inputs.step || '', 'withdraw')
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -354,7 +358,7 @@ jobs:
   # one clean job per fetched asset. Runs even if some fetch jobs failed, so the rest still get cleaned.
   plan-clean:
     needs: [tag, fetch]
-    if: always() && needs.tag.result == 'success' && needs.tag.outputs.skip != 'true' && github.event.inputs.step != 'guide only'
+    if: always() && needs.tag.result == 'success' && needs.tag.outputs.skip != 'true' && github.event.inputs.step != 'guide only' && !startsWith(github.event.inputs.step || '', 'withdraw')
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.p.outputs.matrix }}
@@ -466,7 +470,7 @@ jobs:
   # one guide job per shard.
   plan-guide:
     needs: [tag, clean-catalog]
-    if: always() && needs.tag.result == 'success' && needs.tag.outputs.skip != 'true' && needs.clean-catalog.result != 'failure'
+    if: always() && needs.tag.result == 'success' && needs.tag.outputs.skip != 'true' && needs.clean-catalog.result != 'failure' && !startsWith(github.event.inputs.step || '', 'withdraw')
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.p.outputs.matrix }}
@@ -557,3 +561,96 @@ jobs:
             --index $(ls prev/guide-index.jsonl.gz 2>/dev/null) index/*.jsonl \
             --out out/guide-catalog.json.gz --index-out out/guide-index.jsonl.gz | tee -a "$GITHUB_STEP_SUMMARY"
           gh release upload "$tag" out/guide-catalog.json.gz out/guide-index.jsonl.gz --clobber
+
+  # ---- Withdrawing books from a published release (step "withdraw") ----
+  plan-withdraw:
+    needs: tag
+    if: startsWith(github.event.inputs.step || '', 'withdraw') && github.event.inputs.tag != ''
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+    steps:
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.tag.outputs.tag }}
+          ONLY: ${{ github.event.inputs.only }}
+        run: |
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' > names
+          python3 - "$ONLY" <<'PY' >> "$GITHUB_OUTPUT"
+          import json, re, sys
+          only = sys.argv[1]
+          found = {re.sub(r"\.tar\.gz\.part00(\.new)?$", "", n) for n in open("names").read().split()}
+          names = sorted(n for n in found if re.fullmatch(r"archive-org-pd(-extended)?-shard\d+of\d+", n)
+                         and (not only or n.startswith(only + "-shard")))
+          print("matrix=" + json.dumps({"name": names}))
+          PY
+          cat "$GITHUB_OUTPUT"
+
+  withdraw:
+    needs: [tag, plan-withdraw]
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix: ${{ fromJSON(needs.plan-withdraw.outputs.matrix) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.tag.outputs.tag }}
+      NAME: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml==6.0.2
+      - name: Finish a swap that an earlier run left half done
+        if: github.event.inputs.step == 'withdraw'
+        run: python tools/release_swap.py "$TAG" --resume "$NAME"
+      - name: Download this shard
+        run: |
+          mkdir -p dl
+          python tools/release_swap.py "$TAG" --wait
+          gh release download "$TAG" -D dl -p "$NAME.tar.gz.part??" -p "clean-$NAME.tar.gz.part??" -p "guide-$NAME.zip" -p "guide-$NAME.[0-9].zip"
+          ls -la dl
+      - name: Take the books out
+        run: |
+          mkdir -p report
+          python -u tools/withdraw.py shard --name "$NAME" --in dl --out out --report "report/$NAME.json"
+      - name: Replace the release files
+        if: github.event.inputs.step == 'withdraw'
+        run: if [ -n "$(ls out)" ]; then python tools/release_swap.py "$TAG" out/*; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: withdrawn-${{ matrix.name }}
+          path: report/
+          retention-days: 7
+
+  withdraw-catalogs:
+    needs: [tag, withdraw]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml==6.0.2
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: withdrawn-*
+          path: reports
+          merge-multiple: true
+      - run: |
+          mkdir -p dl out
+          gh release download "$TAG" -D dl -p clean-catalog.jsonl.gz -p guide-index.jsonl.gz || echo "no catalogs in $TAG"
+          python tools/withdraw.py catalogs --tag "$TAG" --in dl --out out --reports reports/*.json
+          ls -la out
+      - if: github.event.inputs.step == 'withdraw'
+        run: |
+          if [ -n "$(ls out)" ]; then python tools/release_swap.py "$TAG" out/*; fi
