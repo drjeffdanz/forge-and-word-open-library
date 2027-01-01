@@ -32,7 +32,6 @@ import guide_pack  # noqa: E402
 import normalize  # noqa: E402
 
 MARK = "withdrawn: "
-LISTED = fetch.PERSONAL_UPLOAD
 
 
 def listed(source):
@@ -183,9 +182,9 @@ def catalogs(a):
     out.mkdir(parents=True, exist_ok=True)
     reports = [json.loads(Path(p).read_text()) for p in a.reports]
     gone = {k: v for r in reports for k, v in r["gone"].items()}
-    text = {k: v for k, v in gone.items() if v != LISTED}
+    text = {k: v for k, v in gone.items() if k.split("/", 1)[1] not in listed(k.split("/", 1)[0])}
     print(f"::notice title=Withdrawn from {a.tag}::{len(gone)} books from {len(reports)} shards "
-          f"({len(gone) - len(text)} personal uploads, {len(text)} by their text); "
+          f"({len(gone) - len(text)} listed, {len(text)} by their text); "
           f"{sum(r['kept'] for r in reports)} stay in these shards")
     names = sorted(k.split("/")[-1] for k in text)
     for i in range(0, len(names), 60):

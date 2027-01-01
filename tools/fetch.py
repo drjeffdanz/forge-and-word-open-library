@@ -575,6 +575,19 @@ def _withdrawn():
 
 WITHDRAWN = _withdrawn()
 
+# Microfilmed church and mission archives: mostly minutes, letters and accounts that were never published.
+# In the US such papers are protected for the author's life + 70 years, or 120 years from creation for an
+# organization, and through 2047 if first published from 1978 to 2002 (17 U.S.C. 302-303), so an old date
+# alone does not clear them. The few printed items in these sets are in catalog/printed-archive-items.txt.
+ARCHIVE_FILES = re.compile(r"per_(womens-board-of-home-mission|papers-of-the-american-board|archives-of-old-christ"
+                           r"|american-missionary-association-archives|the-shaker-collection"
+                           r"|world-conference-on-faith-and-order)")
+ARCHIVE_REASON = "unpublished church or mission archive file, possibly still in copyright"
+PRINTED_ARCHIVE = frozenset(
+    line.split("#", 1)[0].strip() for line in
+    (Path(__file__).resolve().parent.parent / "catalog" / "printed-archive-items.txt").read_text(encoding="utf-8").splitlines()
+) - {""}
+
 
 def modern_text(body, ident=None):
     """Reason to refuse a text that shows it is newer than its catalog date, else None.
@@ -605,6 +618,9 @@ ARCHIVE_WORKERS = 4  # parallel downloads per job; archive.org transfers are slo
 def fetch_archive_item(ident, out, src_id, m, extended=False):
     if ident in WITHDRAWN:
         m.skip(ident, WITHDRAWN[ident])
+        return
+    if ARCHIVE_FILES.match(ident) and ident not in PRINTED_ARCHIVE:
+        m.skip(ident, ARCHIVE_REASON)
         return
     try:
         meta = json.loads(http_get(f"https://archive.org/metadata/{ident}", delay=0.5))

@@ -1,0 +1,51 @@
+# Printed leaflets, reports and calendars inside the church and mission archive sets that tools/fetch.py
+# otherwise refuses (ARCHIVE_FILES): issued in print when new, so the 95-year rule applies to them.
+per_womens-board-of-home-mission-records-1866-1958_1911   # Rev. Sheldon Jackson, D.D. a Progressive Missionary 1911
+per_womens-board-of-home-mission-records-1866-1958_1911_0   # Preparing for Life Sketches of Santa Fe Boarding Schools 1911
+per_womens-board-of-home-mission-records-1866-1958_1916   # Manual of Necessary Instructions for the Guidance of Executive Officers in the Transaction of their Business with the School Department 1916
+per_womens-board-of-home-mission-records-1866-1958_1917   # Twenty Questions and Answers on Our School Work in Porto Rico 1917
+per_womens-board-of-home-mission-records-1866-1958_act-of-incorporation-bylaws_1915-1916   # Act of Incorporation; Bylaws 1915-1916
+per_womens-board-of-home-mission-records-1866-1958_all-day-long-a-service-of-praise_1912   # All Day Long a Service of Praise 1912
+per_womens-board-of-home-mission-records-1866-1958_annual-report_1913   # Annual Report 1913
+per_womens-board-of-home-mission-records-1866-1958_bettys-trip-to-new-mexico_1915   # Betty's Trip to New Mexico 1915
+per_womens-board-of-home-mission-records-1866-1958_carmita-goes-to-school_1906-1910   # Carmita Goes to School 1906-1910
+per_womens-board-of-home-mission-records-1866-1958_finding-the-truth_1910   # Finding the Truth 1910
+per_womens-board-of-home-mission-records-1866-1958_geo-f-mcafee_1912   # Map Talk on Mission Among the Mexicans 1912
+per_womens-board-of-home-mission-records-1866-1958_home-mission-schools-porto-rico-and-cub_1915   # Home Mission Schools Porto Rico and Cuba 1915
+per_womens-board-of-home-mission-records-1866-1958_how-to-interest-children-in-missions_1912   # How to Interest Children in Missions 1912
+per_womens-board-of-home-mission-records-1866-1958_katharine-r-crowel_1907   # Home Mission Schools Map Talk -- The Present Day Indian 1907
+per_womens-board-of-home-mission-records-1866-1958_katharine-r-crowel_1909-1910   # Travels III. Betty's Trip to Porto Rico 1909-1910
+per_womens-board-of-home-mission-records-1866-1958_list-of-commissioned-workers-1913-_1913-1914   # List of Commissioned Workers 1913-1914 1913-1914
+per_womens-board-of-home-mission-records-1866-1958_list-of-commissioned-workers-1914-_1914-1915   # List of Commissioned Workers 1914-1915 1914-1915
+per_womens-board-of-home-mission-records-1866-1958_list-of-commissioned-workers-1915-_1915-1916   # List of Commissioned Workers 1915-1916 1915-1916
+per_womens-board-of-home-mission-records-1866-1958_list-of-commissioned-workers-1916-_1916-1917   # List of Commissioned Workers 1916-1917 1916-1917
+per_womens-board-of-home-mission-records-1866-1958_list-of-commissioned-workers-1917-_1917-1918   # List of Commissioned Workers 1917-1918 1917-1918
+per_womens-board-of-home-mission-records-1866-1958_list-of-commissioned-workers-1918-_1918-1919   # List of Commissioned Workers 1918-1919 1918-1919
+per_womens-board-of-home-mission-records-1866-1958_list-of-commissioned-workers-1919-_1919-1920   # List of Commissioned Workers 1919-1920 1919-1920
+per_womens-board-of-home-mission-records-1866-1958_list-of-commissioned-workers-1920-_1920-1921   # List of Commissioned Workers 1920-1921 1920-1921
+per_womens-board-of-home-mission-records-1866-1958_list-of-commissioned-workers-1921-_1921-1922   # List of Commissioned Workers 1921-1922 1921-1922
+per_womens-board-of-home-mission-records-1866-1958_list-of-commissioned-workers-1922-_1922-1923   # List of Commissioned Workers 1922-1923 1922-1923
+per_womens-board-of-home-mission-records-1866-1958_list-of-workers-1912-1913_1912-1913   # List of Workers 1912-1913 1912-1913
+per_womens-board-of-home-mission-records-1866-1958_missions-mapped-and-budgeted_1921-1923   # Missions Mapped and Budgeted 1921-1923
+per_womens-board-of-home-mission-records-1866-1958_neighborhood-ministering-in-porto-rico_1919   # Neighborhood Ministering in Porto Rico 1919
+per_womens-board-of-home-mission-records-1866-1958_one-little-injun_1912   # One Little Injun 1912
+per_womens-board-of-home-mission-records-1866-1958_one-womans-way_julia-fraser_1917   # One Woman's Way 1917
+per_womens-board-of-home-mission-records-1866-1958_pen-pictures-from-our-new-mexican-missi_1912   # Pen Pictures from our New Mexican Mission Field 1912
+per_womens-board-of-home-mission-records-1866-1958_porto-rico-and-our-work-there_mrs-char_1911   # Porto Rico and Our Work There 1911
+per_womens-board-of-home-mission-records-1866-1958_prayer-calendar-1908_1908   # Prayer Calendar 1908 1908
+per_womens-board-of-home-mission-records-1866-1958_prayer-calendar-1909_1909   # Prayer Calendar 1909 1909
+per_womens-board-of-home-mission-records-1866-1958_prayer-calendar-1910_1910   # Prayer Calendar 1910 1910
+per_womens-board-of-home-mission-records-1866-1958_prayer-calendar-1912_1912   # Prayer Calendar 1912 1912
+per_womens-board-of-home-mission-records-1866-1958_prayer-calendar-1916_1916   # Prayer Calendar 1916 1916
+per_womens-board-of-home-mission-records-1866-1958_presbyterian-pioneers_1908-1909   # Presbyterian Pioneers 1908-1909
+per_womens-board-of-home-mission-records-1866-1958_standing-rules_1910-1913   # Standing Rules 1910-1913
+per_womens-board-of-home-mission-records-1866-1958_student-fellowship-for-christian-l_1922-1923   # Student Fellowship for Christian Life-Service 1922-1923
+per_womens-board-of-home-mission-records-1866-1958_teachers-and-missionaries-1906-190_1906-1907   # Teachers and Missionaries 1906-1907 1906-1907
+per_womens-board-of-home-mission-records-1866-1958_teachers-and-missionaries-1909-191_1909-1910   # Teachers and Missionaries 1909-1910 1909-1910
+per_womens-board-of-home-mission-records-1866-1958_teachers-and-missionaries-1910-191_1910-1911   # Teachers and Missionaries 1910-1911 1910-1911
+per_womens-board-of-home-mission-records-1866-1958_teachers-and-missionaries-1911-191_1911-1912   # Teachers and Missionaries 1911-1912 1911-1912
+per_womens-board-of-home-mission-records-1866-1958_the-schoolhouse-farthest-west-st-lawr_1910   # The Schoolhouse Farthest West; St. Lawrence Island 1910
+per_womens-board-of-home-mission-records-1866-1958_the-sheldon-jackson-school-sitka_1910   # The Sheldon Jackson School, Sitka 1910
+per_womens-board-of-home-mission-records-1866-1958_the-wbhm-and-work-among-immigrants_1914   # "The WBHM and Work among Immigrants" 1914
+per_womens-board-of-home-mission-records-1866-1958_when-christmas-comes-to-porto-rico_1910   # When Christmas Comes to Porto Rico 1910
+per_womens-board-of-home-mission-records-1866-1958_womans-board-of-home-missions-a-short-_1923   # Woman's Board of Home Missions a Short History 1923
