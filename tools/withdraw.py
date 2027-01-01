@@ -31,21 +31,15 @@ import fetch  # noqa: E402
 import guide_pack  # noqa: E402
 import normalize  # noqa: E402
 
-LIST = Path(__file__).parent.parent / "catalog" / "withdrawn.txt"
 MARK = "withdrawn: "
-LISTED = "personal upload with no scanning centre or contributing library to vouch for its date"
+LISTED = fetch.PERSONAL_UPLOAD
 
 
 def listed(source):
     """{file name without extension: reason} for the listed items of one source."""
-    lines = (l.split("#")[0].strip() for l in LIST.read_text(encoding="utf-8").splitlines())
-    out = {}
-    for item in filter(None, lines):
-        if "/" not in item and source.startswith("archive-org-pd"):
-            out[item] = LISTED
-        elif item.startswith(source + "/"):
-            out[item.split("/", 1)[1]] = fetch.CCEL_REASON
-    return out
+    if source.startswith("archive-org-pd"):
+        return {i: r for i, r in fetch.WITHDRAWN.items() if "/" not in i}
+    return {i.split("/", 1)[1]: r for i, r in fetch.WITHDRAWN.items() if i.startswith(source + "/")}
 
 
 def refuse(source, stem, body):

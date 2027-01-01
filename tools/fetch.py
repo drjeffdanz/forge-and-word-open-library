@@ -443,7 +443,7 @@ def personal_upload(md):
     """Reason to refuse an item that no library or scanning centre stands behind, else None. Its date and its
     "public domain" mark are only the uploader's word: a 2025 textbook was once uploaded as "1910, public domain"."""
     if not (md.get("scanningcenter") or md.get("contributor")):
-        return "personal upload with no scanning centre or contributing library to vouch for its date"
+        return PERSONAL_UPLOAD
     return None
 
 
@@ -560,6 +560,22 @@ CHECKED_OLD = frozenset(
 ) - {""}
 
 
+PERSONAL_UPLOAD = "personal upload with no scanning centre or contributing library to vouch for its date"
+
+
+def _withdrawn():
+    """{item: reason} from catalog/withdrawn.txt; an item without a note is a personal upload."""
+    out = {}
+    for line in (Path(__file__).resolve().parent.parent / "catalog" / "withdrawn.txt").read_text(encoding="utf-8").splitlines():
+        item, _, note = line.partition("#")
+        if item.strip():
+            out[item.strip()] = note.strip() or PERSONAL_UPLOAD
+    return out
+
+
+WITHDRAWN = _withdrawn()
+
+
 def modern_text(body, ident=None):
     """Reason to refuse a text that shows it is newer than its catalog date, else None.
 
@@ -587,6 +603,9 @@ ARCHIVE_WORKERS = 4  # parallel downloads per job; archive.org transfers are slo
 
 
 def fetch_archive_item(ident, out, src_id, m, extended=False):
+    if ident in WITHDRAWN:
+        m.skip(ident, WITHDRAWN[ident])
+        return
     try:
         meta = json.loads(http_get(f"https://archive.org/metadata/{ident}", delay=0.5))
     except Exception as e:  # noqa: BLE001

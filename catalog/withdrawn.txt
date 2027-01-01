@@ -1,9 +1,13 @@
 # Items taken out of releases that were already published (tools/withdraw.py).
-# Lines with a source id are texts converted from CCEL's files (non-commercial terms). The rest are
-# Internet Archive identifiers of personal uploads: no scanning centre or contributing library is named, so the date and the
+# A line with a note gives its own reason. Every other line is the Internet Archive identifier of a
+# personal upload: no scanning centre or contributing library is named, so the date and the
 # "public domain" mark are only the uploader's word (one was a 2025 textbook dated 1910). Listed from
 # archive.org's search on 2026-12-31: every such item that matches the archive-org-pd and
 # archive-org-pd-extended searches, whether or not a release holds it. The fetcher refuses them.
+operaomnia0047thom   # Aquinas, Opera omnia 47: a 1969 volume cataloged under 1882
+revuedhistoirede0021unse   # Revue d'histoire de l'Eglise de France 21: a 1935 volume (1970 reprint) cataloged under 1910
+philippimelantho0020mela   # 1963 reprint cataloged under 1834
+per_archives-of-old-christ-church-philadelphia_accounting-wardens_1880-03-25   # its text names many years after 1935
 wikisource-christian/143554_Ante-Nicene_Fathers   # its talk page says it was converted from CCEL's ThML
 00001431
 01-genese
