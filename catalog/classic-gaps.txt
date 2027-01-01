@@ -44,7 +44,13 @@ journalofrevjohn02wesl                                   # volume 2 (score 94)
 journalofrevjohn03wesl                                   # volume 3 (score 93)
 journalofrevjohn04wesl                                   # volume 4 (score 85)
 
+# Thomas Aquinas, Summa Theologica, English Dominican translation: the two volumes the other sets lack. With them
+# the library has all 22, so the Project Gutenberg edition (made from CCEL's file) is not needed.
+summatheologi08thom                                      # 8: Part II-I, questions 90-114, 1915
+summatheologi18thom                                      # 18: Part III, questions 84-90, and Supplement 1-33, 1917
+
 # Single works
+cellofselfknowle00gardiala                               # The Cell of Self-Knowledge, ed. Gardner, 1910 (the Gutenberg text came from CCEL)
 martinlutheronbo00luth                                   # Luther, Bondage of the Will, 1823 (score 98)
 tabletalkofmarti1872luth                                 # Luther, Table Talk, 1872 (score 100)
 workofholyspirit00kuyp                                   # Kuyper, The Work of the Holy Spirit, 1900 (score 100)

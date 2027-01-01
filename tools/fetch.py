@@ -367,6 +367,9 @@ def fetch_gutenberg(src, out, limit):
             m.skip(n, "could not find Project Gutenberg header/footer to strip")
             continue
         body = text[s.end():e_.start()].strip() + "\n"
+        if CCEL_MARK.search(body):
+            m.skip(n, CCEL_REASON)
+            continue
         title = re.sub(r"[^\w\- ]", "", r["Title"])[:80].strip().replace(" ", "_")
         dest = out / src["id"] / f"{n}_{title}.txt"
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -549,14 +552,24 @@ CCEL_MARK = re.compile(r"\bccel\.org\b|Christian Classics Ethereal Library", re.
 YEAR_IN_TEXT = re.compile(r"(?<![\d.,:/-])(19[3-9]\d|20\d\d|21[0-2]\d|18[4-9]\d|19[0-2]\d)(?![\d,:/-])")
 
 
-def modern_text(body):
+CCEL_REASON = "made from a Christian Classics Ethereal Library file (non-commercial use only)"
+# Scans that trip the recent-years rule below but were checked by hand and are genuinely old.
+CHECKED_OLD = frozenset(
+    line.split("#", 1)[0].strip() for line in
+    (Path(__file__).resolve().parent.parent / "catalog" / "checked-old.txt").read_text(encoding="utf-8").splitlines()
+) - {""}
+
+
+def modern_text(body, ident=None):
     """Reason to refuse a text that shows it is newer than its catalog date, else None.
 
     Libraries often date a journal volume by the year the journal began, so a 1968 volume can be listed
     as 1915. Such a text names recent years again and again. OCR noise and paragraph numbers also look like
     years, but they hit future years (2035-2126) just as often as recent ones, so those are the control."""
     if CCEL_MARK.search(body):
-        return "made from a Christian Classics Ethereal Library file (non-commercial use only)"
+        return CCEL_REASON
+    if ident in CHECKED_OLD:
+        return None
     recent = future = old = 0
     for y in map(int, YEAR_IN_TEXT.findall(body)):
         if LAST_PD_YEAR + 5 <= y <= LAST_PD_YEAR + 96:
@@ -597,7 +610,7 @@ def fetch_archive_item(ident, out, src_id, m, extended=False):
     except Exception as e:  # noqa: BLE001
         m.skip(ident, f"text failed: {e}")
         return
-    reason = modern_text(body)
+    reason = modern_text(body, ident)
     if reason:
         m.skip(ident, reason)
         return

@@ -245,7 +245,7 @@ sources:
     evidence: https://www.gutenberg.org/policy/license.html
     tier: open
     method: fetch
-    notes: Each book's RDF rights field must read "Public domain in the USA." or it is skipped. The Project Gutenberg header/footer is stripped so copies carry no PG trademark.
+    notes: Each book's RDF rights field must read "Public domain in the USA." or it is skipped. The Project Gutenberg header/footer is stripped so copies carry no PG trademark. Books whose text credits the Christian Classics Ethereal Library (non-commercial terms) are skipped.
 
   - id: sefaria-open
     name: Sefaria texts (Tanakh, Mishnah, Talmud, midrash, commentary) licensed PD, CC0, CC BY or CC BY-SA
@@ -367,6 +367,7 @@ sources:
       only the uploader vouches for the date; the first pages of the OCR text must contain no modern copyright
       notice, ISBN or "all rights reserved"; and the whole text must not name recent years again and again (a
       later volume cataloged under its series' first year) or credit the Christian Classics Ethereal Library.
+      catalog/checked-old.txt lists scans that the recent-years rule gets wrong, each checked by hand.
       Skips Google-digitized items, lending-library and access-restricted items, and medical and science
       serials that the Internet Archive mis-tags with a religion subject.
 

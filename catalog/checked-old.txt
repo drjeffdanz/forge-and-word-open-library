@@ -1,0 +1,45 @@
+# Internet Archive scans that the recent-years rule (modern_text in tools/fetch.py) refuses by mistake: their text
+# holds numbers that look like recent years. Checked by hand on 2027-01-01: the printed date or the catalog
+# record, no reprint notice found, and what the numbers really are (noted after each). Reprints from the 1960s, later volumes of a
+# series, and unpublished office records were left out on purpose, even where the original book is old.
+abstractof35th3600brit                       # 1839; counts of copies printed
+bibleofeveryla00samu                         # Bagster edition; "2000 copies"
+bibleofeveryland00sam                        # Bagster edition; "2000 copies"
+bibleofeveryland00samu                       # 1848-51; "2000 copies"
+bullariumtraject0000cath_c5m9                # 1891; charter numbers
+caesareantextofg0000lake                     # 1928; manuscript numbers
+caesareantextofg0021lake                     # 1928; manuscript numbers
+christlichehebra00walduoft                   # 1916; page numbers
+cihm_56391                                   # 1850; misread dates of 1250
+cihm_56392                                   # 1851; misread dates of 1276
+creationfallfloo00owen                       # 1855; years before Christ
+cu31924092464639                             # Swedenborg, 1907; paragraph numbers
+delinfluenceduco00dejo                       # 1884; manuscript no. 2023
+delinfluenceduco00dejouoft                   # 1884; manuscript no. 2023
+doctorismartinil0000luth                     # 1876; leaf numbers
+greatpyramidbymo00lagr                       # 1894; measurements and years before Christ
+heavenlyarcanadi03swed                       # Swedenborg, 1907; paragraph numbers
+historyofbritish02brow                       # 1859; "2000 copies"
+horaehomileticae16sime                       # Simeon, 1832-33; sermon numbers
+istoriiaalbigoit02osok                       # 1872; notes and sums of money
+megilatesterimpe00malb                       # 1862; Hebrew misread as digits
+mikhtaveliyahu00elij                         # 1811; Hebrew misread as digits
+MN41604ucmf_0                                # 1923; verse references
+notescriticale1873jaco                       # Jacobus, copyright 1867; years before Christ
+notescriticalexp02jaco                       # Jacobus, copyright 1866; years before Christ
+novumtestamentum0002unse_b3d8                # Tischendorf, 1872; verse references
+ourpulpitsundayl0000krau                     # 1913-14; an advertiser at 2015 N. 18th Street
+ourpulpitsundayl0000krau_x8a6                # 1915-16; the same address
+ourpulpitsundayl0021krau                     # 1907-08; the same address
+ourpulpitsundayl0023krau                     # 1909-10; the same address
+ourpulpitsundayl0025krau                     # 1911-12; the same address
+recordseries8189york                         # 1890; upside-down page text misread
+remarksonprophet00read                       # 1778; predicts events in 1942 and 2016
+reportofcongrega93-97cong                    # annual reports from 1919 on; bonds due in later years
+semicentennialma00wint                       # 1883; upside-down page text misread
+sim_journal-of-theological-studies_1905-01_6 # January 1905; line-number tables
+thelittlebookkey00lars                       # 1919; years of the world
+theologicalworks0000swed_c9o4                # Swedenborg, Rotch edition; paragraph numbers
+toratelohim03viln                            # 1876; Hebrew misread as digits
+twohundredyearsh0000alle                     # 1898; sums of 2000 pounds
+works03swed                                  # Swedenborg, Rotch edition; paragraph numbers

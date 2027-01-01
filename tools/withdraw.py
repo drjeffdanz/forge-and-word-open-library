@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Take books out of a release that is already published, without fetching anything again.
 
-What goes: every Internet Archive identifier in catalog/withdrawn.txt, plus every text that
-tools/fetch.py's modern_text() refuses today (newer than its catalog date, or made from a CCEL file).
+What goes: every item in catalog/withdrawn.txt, plus every text that tools/fetch.py refuses today: for
+Internet Archive scans, modern_text() (newer than its catalog date, or made from a CCEL file); for
+Project Gutenberg, texts that credit CCEL. Wikisource texts go only when listed.
 
     # one shard: the raw .tar.gz and, where the release has them, the clean .tar.gz and guide .zip files
     python tools/withdraw.py shard --name archive-org-pd-shard0of32 --in dl --out out --report r.json
@@ -35,18 +36,33 @@ MARK = "withdrawn: "
 LISTED = "personal upload with no scanning centre or contributing library to vouch for its date"
 
 
-def listed():
+def listed(source):
+    """{file name without extension: reason} for the listed items of one source."""
     lines = (l.split("#")[0].strip() for l in LIST.read_text(encoding="utf-8").splitlines())
-    return {l for l in lines if l}
+    out = {}
+    for item in filter(None, lines):
+        if "/" not in item and source.startswith("archive-org-pd"):
+            out[item] = LISTED
+        elif item.startswith(source + "/"):
+            out[item.split("/", 1)[1]] = fetch.CCEL_REASON
+    return out
+
+
+def refuse(source, stem, body):
+    if source.startswith("archive-org-pd"):
+        return fetch.modern_text(body, stem)
+    if source.startswith("gutenberg"):
+        return fetch.CCEL_REASON if fetch.CCEL_MARK.search(body) else None
+    return None  # Wikisource pages often just link to CCEL, so its texts go only when listed
 
 
 def is_meta(name):
     return Path(name).name.startswith(("MANIFEST", "CATALOG", "SUMMARY"))
 
 
-def scan_raw(path, ids):
+def scan_raw(path, source):
     """{identifier: reason} for the books to take out, including any taken out by an earlier run."""
-    gone, kept = {}, 0
+    gone, kept, ids = {}, 0, listed(source)
     with tarfile.open(path, "r|gz") as tar:
         for m in tar:
             if not m.isfile():
@@ -57,8 +73,8 @@ def scan_raw(path, ids):
                         gone[s["item"]] = s["reason"][len(MARK):]
             elif m.name.endswith(".txt"):
                 stem = Path(m.name).stem
-                reason = LISTED if stem in ids else fetch.modern_text(
-                    tar.extractfile(m).read().decode("utf-8", "replace"))
+                reason = ids.get(stem) or refuse(
+                    source, stem, tar.extractfile(m).read().decode("utf-8", "replace"))
                 if reason:
                     gone[stem] = reason
                 else:
@@ -149,7 +165,8 @@ def shard(a):
     others = [p for p in src.iterdir() if ".tar.gz.part" in p.name and not p.name.endswith(".part00")]
     if others:
         sys.exit(f"split archives are not supported: {others}")
-    gone, kept = scan_raw(raw, listed())
+    source = a.name.rsplit("-shard", 1)[0]
+    gone, kept = scan_raw(raw, source)
     print(f"{a.name}: {len(gone)} books to withdraw, {kept} stay")
     counts = {}
     for p in sorted(src.iterdir()):
@@ -163,7 +180,6 @@ def shard(a):
         print(f"  {p.name}: {n[0]} removed, {n[1]} kept")
         if not n[0]:
             (out / p.name).unlink()  # nothing to change
-    source = a.name.rsplit("-shard", 1)[0]
     Path(a.report).write_text(json.dumps({"name": a.name, "kept": kept, "files": counts,
                                           "gone": {f"{source}/{i}": r for i, r in gone.items()}}))
 

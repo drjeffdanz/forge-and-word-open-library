@@ -1,8 +1,10 @@
-# Internet Archive items taken out of releases that were already published (tools/withdraw.py).
-# These are personal uploads: no scanning centre or contributing library is named, so the date and the
+# Items taken out of releases that were already published (tools/withdraw.py).
+# Lines with a source id are texts converted from CCEL's files (non-commercial terms). The rest are
+# Internet Archive identifiers of personal uploads: no scanning centre or contributing library is named, so the date and the
 # "public domain" mark are only the uploader's word (one was a 2025 textbook dated 1910). Listed from
 # archive.org's search on 2026-12-31: every such item that matches the archive-org-pd and
 # archive-org-pd-extended searches, whether or not a release holds it. The fetcher refuses them.
+wikisource-christian/143554_Ante-Nicene_Fathers   # its talk page says it was converted from CCEL's ThML
 00001431
 01-genese
 01-the-enemies-of-the-church
