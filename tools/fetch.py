@@ -575,14 +575,21 @@ def _withdrawn():
 
 WITHDRAWN = _withdrawn()
 
-# Microfilmed church and mission archives: mostly minutes, letters and accounts that were never published.
+# Microfilmed church and mission archives: mostly minutes, letters, accounts and theses that were never published.
 # In the US such papers are protected for the author's life + 70 years, or 120 years from creation for an
 # organization, and through 2047 if first published from 1978 to 2002 (17 U.S.C. 302-303), so an old date
 # alone does not clear them. The few printed items in these sets are in catalog/printed-archive-items.txt.
 ARCHIVE_FILES = re.compile(r"per_(womens-board-of-home-mission|papers-of-the-american-board|archives-of-old-christ"
                            r"|american-missionary-association-archives|the-shaker-collection"
-                           r"|world-conference-on-faith-and-order)")
-ARCHIVE_REASON = "unpublished church or mission archive file, possibly still in copyright"
+                           r"|world-conference-on-faith-and-order|theodore-parker-papers|the-french-protestant-archives"
+                           r"|william-ellery-channing-papers|african-archives-of-the-uspg|papers-of-johannes-bonekemper"
+                           r"|seabury-papers|saint-johns-kaffraria|the-quaker-manuscripts-collection"
+                           r"|meadville-theological-school-thesis|development-of-the-motive-of-protestant-missio"
+                           # These three sets also hold printed sermons, a magazine and newspapers, which stay.
+                           r"|early-18th-century-archives_(?!a-sermon-preach|a-memorial-of-the-intrea)"
+                           r"|american-home-missionary-society-papers_american-home-missionary"
+                           r"|west-indies-mission_west-indies-mission)")
+ARCHIVE_REASON = "unpublished church or mission archive file or thesis, possibly still in copyright"
 PRINTED_ARCHIVE = frozenset(
     line.split("#", 1)[0].strip() for line in
     (Path(__file__).resolve().parent.parent / "catalog" / "printed-archive-items.txt").read_text(encoding="utf-8").splitlines()

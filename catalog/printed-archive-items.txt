@@ -49,3 +49,6 @@ per_womens-board-of-home-mission-records-1866-1958_the-sheldon-jackson-school-si
 per_womens-board-of-home-mission-records-1866-1958_the-wbhm-and-work-among-immigrants_1914   # "The WBHM and Work among Immigrants" 1914
 per_womens-board-of-home-mission-records-1866-1958_when-christmas-comes-to-porto-rico_1910   # When Christmas Comes to Porto Rico 1910
 per_womens-board-of-home-mission-records-1866-1958_womans-board-of-home-missions-a-short-_1923   # Woman's Board of Home Missions a Short History 1923
+per_womens-board-of-home-mission-records-1866-1958_list-of-commissioned-workers-1923-_1923-1924   # List of Commissioned Workers 1923-1924 1923-1924
+per_womens-board-of-home-mission-records-1866-1958_presbyterian-home-missions-among-the-me_1914   # Presbyterian Home Missions Among the Mexican 1914
+per_womens-board-of-home-mission-records-1866-1958_the-thank-offering_january-08-march-17-1900   # The Thank-Offering of Fairtown January 08-March 17, 1900
